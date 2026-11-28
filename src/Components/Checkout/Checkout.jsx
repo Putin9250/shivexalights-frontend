@@ -1,7 +1,7 @@
 import React, { useRef, useState } from "react";
 import { useSelector, useDispatch } from "react-redux";
 import { Link, useNavigate } from "react-router-dom";
-import { useClerk, useUser } from "@clerk/clerk-react";
+import { useAuth, useClerk, useUser } from "@clerk/clerk-react";
 import { FiCreditCard, FiPackage, FiTruck } from "react-icons/fi";
 import axios from "axios";
 import { API_URL, API_UPLOAD_URL } from "../../config/api";
@@ -27,6 +27,30 @@ const paymentMethods = [
   { id: "online", label: "Pay online", description: "Pay through Razorpay.", Icon: FiCreditCard },
   { id: "cod", label: "Cash on delivery", description: "Pay when your order arrives.", Icon: FiTruck },
 ];
+
+let paymentScript;
+function loadPaymentScript() {
+  if (typeof window.Razorpay === "function") return Promise.resolve();
+  if (!paymentScript) paymentScript = new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    const fail = () => {
+      window.clearTimeout(timer);
+      script.remove();
+      reject(new Error("Payment service did not load."));
+    };
+    const timer = window.setTimeout(fail, 12000);
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.async = true;
+    script.onerror = fail;
+    script.onload = () => {
+      if (typeof window.Razorpay !== "function") return fail();
+      window.clearTimeout(timer);
+      resolve();
+    };
+    document.head.appendChild(script);
+  }).catch((error) => { paymentScript = null; throw error; });
+  return paymentScript;
+}
 
 function CheckoutItem({ item, selected, disabled, onToggle }) {
   const productId = item._id || item.documentId || item.id;
@@ -54,6 +78,7 @@ export default function Checkout() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { openSignIn } = useClerk();
+  const { getToken } = useAuth();
   const { user, isSignedIn, isLoaded } = useUser();
   const cartProducts = useSelector((state) => state.cart.products);
   const [excludedItems, setExcludedItems] = useState(() => new Set());
@@ -68,6 +93,7 @@ export default function Checkout() {
   const [error, setError] = useState("");
   const [paymentReference, setPaymentReference] = useState("");
   const activeAttempt = useRef(false);
+  const cashAttempt = useRef(null);
 
   const accountEmail = user?.primaryEmailAddress?.emailAddress || user?.emailAddresses?.[0]?.emailAddress || "";
   const delivery = { name: user?.fullName || "", email: accountEmail, city: "New Delhi", ...draft };
@@ -126,12 +152,16 @@ export default function Checkout() {
       pin: pin.trim(),
       products,
       totalAmount: totalPrice,
-      userId: user.id,
-      userEmail: accountEmail,
     };
 
-    async function saveOrder(paymentId, orderStatus) {
-      await axios.post(API_URL + "/orders", { data: { ...details, paymentId, orderStatus } });
+    async function authHeaders() {
+      const token = await getToken();
+      if (!token) throw new Error("Sign in again to complete checkout.");
+      return { headers: { Authorization: "Bearer " + token } };
+    }
+
+    async function saveOrder(payment) {
+      await axios.post(API_URL + "/orders", { data: { ...details, ...payment } }, await authHeaders());
       navigate("/order", { replace: true, state: { checkoutComplete: method } });
       dispatch(removePurchasedItems(purchased));
     }
@@ -142,24 +172,29 @@ export default function Checkout() {
 
     try {
       if (method === "cod") {
-        await saveOrder("COD_" + Date.now(), "COD");
+        const fingerprint = JSON.stringify(details);
+        if (cashAttempt.current?.fingerprint !== fingerprint) {
+          cashAttempt.current = { fingerprint, paymentId: "COD_" + window.crypto.randomUUID() };
+        }
+        await saveOrder({ paymentId: cashAttempt.current.paymentId, orderStatus: "COD" });
         finish();
         return;
       }
-      if (typeof window.Razorpay !== "function" || !import.meta.env.VITE_RAZORPAY_KEY_ID) {
+      try {
+        await loadPaymentScript();
+      } catch {
         setError("Online payment is unavailable right now. Try again or choose cash on delivery.");
         finish();
         return;
       }
 
-      await axios.post(API_URL + "/orders/validate", { products });
       const { data: order } = await axios.post(API_URL + "/orders/create-razorpay-order", {
-        amount: Math.round(totalPrice * 100),
-      });
+        products, amount: Math.round(totalPrice * 100),
+      }, await authHeaders());
 
       let paymentReceived = false;
       const razorpay = new window.Razorpay({
-        key: import.meta.env.VITE_RAZORPAY_KEY_ID,
+        key: order.key,
         amount: order.amount,
         currency: order.currency,
         name: "Shivexa Lighting",
@@ -172,7 +207,11 @@ export default function Checkout() {
           paymentReceived = true;
           setPending("Saving order…");
           try {
-            await saveOrder(response.razorpay_payment_id, "PAID");
+            await saveOrder({
+              paymentId: response.razorpay_payment_id,
+              paymentOrderId: order.id,
+              paymentSignature: response.razorpay_signature,
+            });
           } catch {
             setPaymentReference(response.razorpay_payment_id || order.id);
           } finally {

@@ -1,5 +1,6 @@
 import React, { lazy, Suspense, useEffect, useState } from "react";
 import { createBrowserRouter, RouterProvider, Outlet } from "react-router-dom";
+import { ClerkProvider } from "@clerk/clerk-react";
 import Navbar from "./Components/Navbar/Navbar";
 import Footer from "./Components/Footer/Footer";
 import ScrollToTop from "./Hooks/useScrollToTop";
@@ -66,6 +67,8 @@ const warmUpBackend = () => {
   });
 };
 
+const PUBLISHABLE_KEY = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY || "pk_test_aGFwcHktc3BhbmllbC04OS5jbGVyay5hY2NvdW50cy5kZXYk";
+
 // ── Public layout (Navbar + Footer) ──────────────────────────────────────
 const Layout = () => {
   const [settings, setSettings] = useState({});
@@ -80,15 +83,17 @@ const Layout = () => {
     return () => controller.abort();
   }, []);
   return (
-    <div className="app">
-      <SEO settings={settings} />
-      <Navbar settings={settings} />
-      <Suspense fallback={<PageLoader />}>
-        <Outlet context={settings} />
-      </Suspense>
-      <Footer settings={settings} />
-      <FloatingActions settings={settings} />
-    </div>
+    <ClerkProvider publishableKey={PUBLISHABLE_KEY}>
+      <div className="app">
+        <SEO settings={settings} />
+        <Navbar settings={settings} />
+        <Suspense fallback={<PageLoader />}>
+          <Outlet context={settings} />
+        </Suspense>
+        <Footer settings={settings} />
+        <FloatingActions settings={settings} />
+      </div>
+    </ClerkProvider>
   );
 };
 

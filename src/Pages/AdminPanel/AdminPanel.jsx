@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import axios from "axios";
+import AdminGate from "./AdminGate";
 import { FiGrid, FiShoppingBag, FiBox, FiPlus, FiFileText, FiEdit3, FiStar, FiMail, FiLogOut, FiMenu, FiExternalLink, FiSliders, FiSearch } from "react-icons/fi";
 import {
   downloadProductImportTemplate,
@@ -77,17 +77,9 @@ const StatCard = ({ label, value, onClick }) => (
 );
 
 // ─── Main Component ───────────────────────────────────────────────────────────
-const AdminPanel = () => {
+const AdminPanel = ({ api, onLogout }) => {
   const location = useLocation();
   const navigate = useNavigate();
-  // Auth
-  const [isAuthorized, setIsAuthorized] = useState(
-    () => sessionStorage.getItem("shivexa_admin_authorized") === "true",
-  );
-  const [password, setPassword] = useState("");
-  const [passwordError, setPasswordError] = useState(false);
-  const correctPassword = import.meta.env.VITE_ADMIN_PASSWORD;
-
   // Layout
   const [activeTab, setActiveTab] = useState(
     () => new URLSearchParams(location.search).get("tab") || "dashboard",
@@ -111,7 +103,6 @@ const AdminPanel = () => {
   const [menuQuery, setMenuQuery] = useState("");
   const [seoOnly, setSeoOnly] = useState(false);
   const [blogQuery, setBlogQuery] = useState("");
-  const [blogAccessKey, setBlogAccessKey] = useState("");
   const [testimonialQuery, setTestimonialQuery] = useState("");
   const [orderSearch, setOrderSearch] = useState("");
   const [orderStatusFilter, setOrderStatusFilter] = useState("all");
@@ -188,26 +179,6 @@ const AdminPanel = () => {
     });
   };
 
-  // ─── Auth ─────────────────────────────────────────────────────────────────
-  const handlePasswordSubmit = (e) => {
-    e.preventDefault();
-    if (password === correctPassword) {
-      sessionStorage.setItem("shivexa_admin_authorized", "true");
-      setIsAuthorized(true);
-      setPasswordError(false);
-    } else {
-      setPasswordError(true);
-      setPassword("");
-    }
-  };
-
-  const handleLogout = () => {
-    sessionStorage.removeItem("shivexa_admin_authorized");
-    setIsAuthorized(false);
-    setBlogAccessKey("");
-    setBlogs([]);
-  };
-
   const notify = (type, text) => {
     setMessage({ type, text });
     setTimeout(() => setMessage({ type: "", text: "" }), 3000);
@@ -217,21 +188,21 @@ const AdminPanel = () => {
   const fetchOrders = useCallback(async () => {
     setLoading(true);
     try {
-      const r = await axios.get(`${API}/orders`);
+      const r = await api.get(`${API}/orders`);
       setOrders(r.data || []);
     } catch {
       notify("error", "Failed to load orders");
     }
     setLoading(false);
-  }, []);
+  }, [api]);
 
   const fetchProducts = useCallback(async () => {
     setLoading(true);
     try {
-      const first = (await axios.get(`${API}/products?limit=100&page=1`)).data;
+      const first = (await api.get(`${API}/products?limit=100&page=1`)).data;
       const items = Array.isArray(first) ? first : [...first.products];
       for (let page = 2; page <= first.totalPages; page += 1) {
-        const { data } = await axios.get(`${API}/products?limit=100&page=${page}`);
+        const { data } = await api.get(`${API}/products?limit=100&page=${page}`);
         items.push(...data.products);
       }
       setProducts([...new Map(items.map((item) => [item._id, item])).values()]);
@@ -239,60 +210,42 @@ const AdminPanel = () => {
       notify("error", "Failed to load products");
     }
     setLoading(false);
-  }, []);
+  }, [api]);
 
   const fetchBlogs = useCallback(async () => {
     setLoading(true);
     try {
-      const r = await axios.get(`${API}/blogs`);
+      const r = await api.get("/admin/blogs");
       setBlogs(r.data || []);
     } catch {
       notify("error", "Failed to load blogs");
     }
     setLoading(false);
-  }, []);
-
-  const loadBlogDrafts = async (event) => {
-    event.preventDefault();
-    setLoading(true);
-    try {
-      const { data } = await axios.get(`${API}/admin/blogs`, {
-        headers: { Authorization: `Bearer ${blogAccessKey.trim()}` },
-      });
-      setBlogs(data);
-      setBlogAccessKey("");
-      notify("success", "Published posts and drafts loaded");
-    } catch (error) {
-      notify("error", error.response?.data?.error || "Could not load drafts");
-    } finally {
-      setLoading(false);
-    }
-  };
+  }, [api]);
 
   const fetchTestimonials = useCallback(async () => {
     setLoading(true);
     try {
-      const r = await axios.get(`${API}/testimonials`);
+      const r = await api.get(`${API}/testimonials`);
       setTestimonials(r.data || []);
     } catch {
       notify("error", "Failed to load testimonials");
     }
     setLoading(false);
-  }, []);
+  }, [api]);
 
   const fetchSubscribers = useCallback(async () => {
     setLoading(true);
     try {
-      const r = await axios.get(`${API}/subscribers`);
+      const r = await api.get(`${API}/subscribers`);
       setSubscribers(r.data || []);
     } catch {
       notify("error", "Failed to load newsletter subscribers");
     }
     setLoading(false);
-  }, []);
+  }, [api]);
 
   useEffect(() => {
-    if (!isAuthorized) return;
     if (activeTab === "dashboard") {
       fetchOrders();
       fetchProducts();
@@ -306,12 +259,12 @@ const AdminPanel = () => {
     if (activeTab === "blog") fetchBlogs();
     if (activeTab === "testimonials") fetchTestimonials();
     if (activeTab === "newsletter") fetchSubscribers();
-  }, [activeTab, isAuthorized]);
+  }, [activeTab, fetchOrders, fetchProducts, fetchBlogs, fetchTestimonials, fetchSubscribers]);
 
   // ─── Orders ───────────────────────────────────────────────────────────────
   const updateOrderStatus = async (id, status) => {
     try {
-      const { data } = await axios.patch(`${API}/orders/${id}`, { status });
+      const { data } = await api.patch(`${API}/orders/${id}`, { status });
       setOrders((prev) => prev.map((o) => (o._id === id ? data : o)));
       setSelectedOrder((prev) => (prev?._id === id ? data : prev));
       notify("success", "Order status updated");
@@ -322,7 +275,7 @@ const AdminPanel = () => {
 
   const deleteOrder = async (id) => {
     try {
-      await axios.delete(`${API}/orders/${id}`);
+      await api.delete(`${API}/orders/${id}`);
       setOrders((prev) => prev.filter((o) => o._id !== id));
       notify("success", "Order deleted");
     } catch {
@@ -333,7 +286,7 @@ const AdminPanel = () => {
   // ─── Products ─────────────────────────────────────────────────────────────
   const deleteProduct = async (id) => {
     try {
-      await axios.delete(`${API}/products/${id}`);
+      await api.delete(`${API}/products/${id}`);
       setProducts((prev) => prev.filter((p) => p._id !== id));
       notify("success", "Product deleted");
     } catch {
@@ -404,7 +357,7 @@ const AdminPanel = () => {
         .slice(0, 8),
     };
     try {
-      const { data } = await axios.put(
+      const { data } = await api.put(
         `${API}/products/${selectedProduct._id}`,
         payload,
       );
@@ -451,7 +404,7 @@ const AdminPanel = () => {
         sizes,
         recommendedProducts: newProductRecommendations.slice(0, 8),
       };
-      const r = await axios.post(`${API}/products`, payload);
+      const r = await api.post(`${API}/products`, payload);
       setProducts((prev) => [r.data, ...prev]);
       setNewProduct(emptyProduct);
       setSizeRows([{ name: "", price: "", stock: "" }]);
@@ -474,7 +427,7 @@ const AdminPanel = () => {
       const failures = [];
       for (const row of importedRows) {
         try {
-          const response = await axios.post(`${API}/products`, row.payload);
+          const response = await api.post(`${API}/products`, row.payload);
           created.push({ ...row, product: response.data });
         } catch {
           failures.push(`Row ${row.rowNumber}`);
@@ -504,7 +457,7 @@ const AdminPanel = () => {
           )
           .filter(Boolean)
           .slice(0, 8);
-        const response = await axios.put(
+        const response = await api.put(
           `${API}/products/${item.product._id}`,
           { ...item.payload, recommendedProducts },
         );
@@ -536,14 +489,14 @@ const AdminPanel = () => {
     };
     try {
       if (editingBlog) {
-        const r = await axios.put(`${API}/blogs/${editingBlog}`, payload);
+        const r = await api.put(`${API}/blogs/${editingBlog}`, payload);
         setBlogs((prev) =>
           prev.map((b) => (b._id === editingBlog ? r.data : b)),
         );
         notify("success", "Blog updated!");
         setEditingBlog(null);
       } else {
-        const r = await axios.post(`${API}/blogs`, payload);
+        const r = await api.post(`${API}/blogs`, payload);
         setBlogs((prev) => [r.data, ...prev]);
         notify("success", "Blog published!");
       }
@@ -567,7 +520,7 @@ const AdminPanel = () => {
 
   const deleteBlog = async (id) => {
     try {
-      await axios.delete(`${API}/blogs/${id}`);
+      await api.delete(`${API}/blogs/${id}`);
       setBlogs((prev) => prev.filter((b) => b._id !== id));
       notify("success", "Blog deleted");
     } catch {
@@ -583,7 +536,7 @@ const AdminPanel = () => {
       return;
     }
     try {
-      const r = await axios.post(`${API}/testimonials`, testimonialForm);
+      const r = await api.post(`${API}/testimonials`, testimonialForm);
       setTestimonials((prev) => [r.data, ...prev]);
       setTestimonialForm(emptyTestimonial);
       notify("success", "Testimonial added!");
@@ -594,7 +547,7 @@ const AdminPanel = () => {
 
   const deleteTestimonial = async (id) => {
     try {
-      await axios.delete(`${API}/testimonials/${id}`);
+      await api.delete(`${API}/testimonials/${id}`);
       setTestimonials((prev) => prev.filter((t) => t._id !== id));
       notify("success", "Testimonial deleted");
     } catch {
@@ -604,7 +557,7 @@ const AdminPanel = () => {
 
   const deleteSubscriber = async (id) => {
     try {
-      await axios.delete(`${API}/subscribers/${id}`);
+      await api.delete(`${API}/subscribers/${id}`);
       setSubscribers((prev) => prev.filter((s) => s._id !== id));
       notify("success", "Subscriber removed");
     } catch {
@@ -757,44 +710,6 @@ const AdminPanel = () => {
       year: "numeric",
     });
 
-  // ─── Login Screen ─────────────────────────────────────────────────────────
-  if (!isAuthorized) {
-    return (
-      <div className="admin-login">
-        <div className="login-card">
-          <div className="login-brand">
-            <img
-              className="login-logo"
-              src={BrandLogo}
-              alt="Shivexa Lighting"
-            />
-            <h1>Shivexa Lighting Admin</h1>
-            <p>Control Panel — Restricted Access</p>
-          </div>
-          <form onSubmit={handlePasswordSubmit}>
-            <div className="input-wrap">
-              <input
-                type="password"
-                placeholder="Enter admin password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                autoFocus
-              />
-            </div>
-            {passwordError && (
-              <p className="login-error">
-                Incorrect password. Please try again.
-              </p>
-            )}
-            <button type="submit" className="login-btn">
-              Unlock Dashboard
-            </button>
-          </form>
-        </div>
-      </div>
-    );
-  }
-
   // ─── Sidebar nav items ────────────────────────────────────────────────────
   const currentSection = activeTab === "order-detail" ? "orders" :
     activeTab === "product-detail" ? "products" : activeTab;
@@ -846,7 +761,7 @@ const AdminPanel = () => {
         </nav>
 
         <div className="sidebar-footer">
-          <button className="nav-item logout-btn" onClick={handleLogout} aria-label="Log out" title="Log out">
+          <button className="nav-item logout-btn" onClick={onLogout} aria-label="Log out" title="Log out">
             <FiLogOut aria-hidden="true" />
             {sidebarOpen && <span>Log Out</span>}
           </button>
@@ -860,9 +775,9 @@ const AdminPanel = () => {
           {tabDescriptions[activeTab] && <div className="admin-tab-intro">
             <h3>{activeLabel}</h3><p>{tabDescriptions[activeTab]}</p>
           </div>}
-          {activeTab === "storefront" && <StorefrontSettings />}
-          {activeTab === "seo" && <StorefrontSettings seo />}
-          {activeTab === "shopping-guides" && <ShoppingGuideEditor />}
+          {activeTab === "storefront" && <StorefrontSettings api={api} />}
+          {activeTab === "seo" && <StorefrontSettings api={api} seo />}
+          {activeTab === "shopping-guides" && <ShoppingGuideEditor api={api} />}
           {/* ── DASHBOARD ── */}
           {activeTab === "dashboard" && (
             <div className="dashboard-view">
@@ -1924,12 +1839,6 @@ const AdminPanel = () => {
                   + New Post
                 </button>
               </div>
-              <form className="section-controls" onSubmit={loadBlogDrafts}>
-                <input type="password" className="search-input" aria-label="Storefront settings key"
-                  placeholder="Storefront settings key" required value={blogAccessKey}
-                  onChange={(event) => setBlogAccessKey(event.target.value)} />
-                <button className="btn-secondary" disabled={loading}>Load drafts</button>
-              </form>
               <AdminListPagination list={blogList} label="blog posts" />
               <div className="blogs-list">
                 {blogList.rows.map((blog) => (
@@ -2386,4 +2295,6 @@ const AdminPanel = () => {
   );
 };
 
-export default AdminPanel;
+export default function AdminRoute() {
+  return <AdminGate Dashboard={AdminPanel} />;
+}

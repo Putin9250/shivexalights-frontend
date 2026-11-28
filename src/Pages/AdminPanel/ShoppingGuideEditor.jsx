@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from "react";
-import makeRequest from "../../makeRequest";
 import defaultGuides from "../../config/shoppingGuides.json";
 import "./ShoppingGuideEditor.scss";
 
@@ -21,10 +20,9 @@ function makeDraft(guide) {
   };
 }
 
-export default function ShoppingGuideEditor() {
+export default function ShoppingGuideEditor({ api }) {
   const [slug, setSlug] = useState("delivery");
   const [drafts, setDrafts] = useState(null);
-  const [accessKey, setAccessKey] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState(null);
@@ -32,7 +30,7 @@ export default function ShoppingGuideEditor() {
 
   useEffect(() => {
     const controller = new AbortController();
-    makeRequest.get("/storefront-settings", { signal: controller.signal })
+    api.get("/storefront-settings", { signal: controller.signal })
       .then(({ data }) => {
         if (controller.signal.aborted) return;
         setDrafts(Object.fromEntries(Object.entries(defaultGuides).map(([key, guide]) =>
@@ -78,13 +76,12 @@ export default function ShoppingGuideEditor() {
     setSaving(true);
     setStatus(null);
     try {
-      const { data } = await makeRequest.put("/storefront-settings", {
+      const { data } = await api.put("/storefront-settings", {
         shoppingGuides: { [slug]: { title: draft.title, description: draft.description, sections } },
-      }, { headers: { Authorization: "Bearer " + accessKey.trim() } });
+      });
       const savedGuide = data.shoppingGuides?.[slug];
       if (!savedGuide) throw new Error("The connected backend does not support saving shopping guides yet.");
       setDrafts((previous) => ({ ...previous, [slug]: makeDraft(savedGuide) }));
-      setAccessKey("");
       setStatus({ message: "Guide saved to the storefront." });
     } catch (error) {
       const detail = error.response?.data?.error;
@@ -172,10 +169,6 @@ export default function ShoppingGuideEditor() {
           onClick={() => updateDraft({ sections: [...draft.sections, { title: "", body: "", itemsText: "" }] })}>
           Add section
         </button>
-        <label>Storefront settings key
-          <input type="password" required autoComplete="off" value={accessKey}
-            onChange={(event) => setAccessKey(event.target.value)} />
-        </label>
         <button className="btn-primary" type="submit">{saving ? "Saving…" : "Save guide"}</button>
         {status && <p role={status.error ? "alert" : "status"}>{status.error || status.message}</p>}
       </fieldset>

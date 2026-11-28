@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from "react";
-import makeRequest from "../../makeRequest";
 import MetaFields, { metaFields } from "./MetaFields";
 import { contactDefaults } from "../../config/storeContact";
 
@@ -34,9 +33,8 @@ const defaults = Object.fromEntries([
   ...visibilityFields.map(([key]) => [key, true]),
 ]);
 
-export default function StorefrontSettings({ seo = false }) {
+export default function StorefrontSettings({ api, seo = false }) {
   const [draft, setDraft] = useState(defaults);
-  const [accessKey, setAccessKey] = useState("");
   const [loaded, setLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
@@ -48,7 +46,7 @@ export default function StorefrontSettings({ seo = false }) {
 
   useEffect(() => {
     const controller = new AbortController();
-    makeRequest.get("/storefront-settings", { signal: controller.signal })
+    api.get("/storefront-settings", { signal: controller.signal })
       .then(({ data }) => {
         setDraft({ ...defaults, ...data });
         setSelection(Array.isArray(data.filterCategories) ? data.filterCategories : null);
@@ -71,7 +69,7 @@ export default function StorefrontSettings({ seo = false }) {
         let page = 1;
         let totalPages = 1;
         do {
-          const { data } = await makeRequest.get(`/products?limit=100&page=${page}`, { signal: controller.signal });
+          const { data } = await api.get(`/products?limit=100&page=${page}`, { signal: controller.signal });
           (data.products || []).forEach((product) => (product.categories || []).forEach((category) => {
             if (typeof category === "string" && category.trim()) found.add(category.trim());
           }));
@@ -97,12 +95,9 @@ export default function StorefrontSettings({ seo = false }) {
           ...contactFields.map(([key]) => key)];
       const payload = Object.fromEntries(keys.map((key) => [key, draft[key]]));
       if (!seo && selection !== null) payload.filterCategories = selection;
-      const { data } = await makeRequest.put("/storefront-settings", payload, {
-        headers: { Authorization: `Bearer ${accessKey.trim()}` },
-      });
+      const { data } = await api.put("/storefront-settings", payload);
       setDraft({ ...defaults, ...data });
       setSelection(Array.isArray(data.filterCategories) ? data.filterCategories : null);
-      setAccessKey("");
       setMessage("Storefront settings saved.");
     } catch (error) {
       setMessage(error.response?.data?.error || "Could not save storefront settings.");
@@ -181,9 +176,6 @@ export default function StorefrontSettings({ seo = false }) {
     </section>
     </>}
     <div className="admin-settings-card admin-settings-save">
-      <label>Storefront settings key
-        <input type="password" required value={accessKey} onChange={(event) => setAccessKey(event.target.value)} />
-      </label>
       <button className="btn-primary" disabled={saving}>{saving ? "Saving…" : "Save changes"}</button>
       {message && <p role="status">{message}</p>}
     </div>

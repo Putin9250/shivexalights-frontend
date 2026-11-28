@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
-import { useUser, SignInButton } from "@clerk/clerk-react";
+import { useAuth, useUser, SignInButton } from "@clerk/clerk-react";
 import { Link, useLocation } from "react-router-dom";
 import { FiPackage, FiMessageCircle } from "react-icons/fi";
 import { API_URL, API_UPLOAD_URL } from "../../config/api";
@@ -41,17 +41,23 @@ function OrderReceipt({ order }) {
 export default function Orders() {
   const checkoutComplete = useLocation().state?.checkoutComplete;
   const { user, isSignedIn, isLoaded } = useUser();
+  const { getToken } = useAuth();
   const userId = isSignedIn && user?.id;
   const [result, setResult] = useState(null);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     if (!userId) { setResult(null); return; }
     const controller = new AbortController();
-    axios.get(`${API_URL}/orders/user/${userId}`, { signal: controller.signal })
+    getToken().then((token) => {
+      if (!token) throw new Error("Sign-in required.");
+      return axios.get(API_URL + "/orders/user/" + encodeURIComponent(userId), {
+        signal: controller.signal, headers: { Authorization: "Bearer " + token },
+      });
+    })
       .then(({data}) => { if (!controller.signal.aborted) setResult({userId, orders:data || []}); })
       .catch(() => { if (!controller.signal.aborted) setResult({userId, error:true}); });
     return () => controller.abort();
-  }, [userId, attempt]);
+  }, [userId, attempt, getToken]);
 
   const pending = !isLoaded || (isSignedIn && result?.userId !== userId);
   return <main className="purchase-history"><header className="purchase-heading"><h1>My orders</h1></header>
