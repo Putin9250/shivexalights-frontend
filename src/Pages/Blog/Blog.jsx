@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import useFetch from "../../Hooks/useFetch";
 import "./Blog.scss";
@@ -11,7 +11,16 @@ const formatBrandName = (value) => String(value || "Shivexa Lighting Team")
 const Blog = () => {
   const { data: blogs, loading, error } = useFetch("/blogs");
 
+  const [query, setQuery] = useState("");
   const displayBlogs = Array.isArray(blogs) ? blogs : [];
+  const filteredBlogs = useMemo(() => {
+    const term = query.trim().toLocaleLowerCase();
+    if (!term) return displayBlogs;
+    return displayBlogs.filter(article =>
+      [article.title, article.excerpt, article.author, ...(article.tags || [])]
+        .some(value => String(value || "").toLocaleLowerCase().includes(term))
+    );
+  }, [displayBlogs, query]);
 
   return (
     <div className="blog-page">
@@ -26,8 +35,16 @@ const Blog = () => {
         {error && <div className="blog-error">Unable to load stories.</div>}
 
         {!loading && !error && !displayBlogs.length && <p>No articles published yet.</p>}
+        {!loading && !error && displayBlogs.length > 0 && <form className="blog-search" role="search" onSubmit={event => event.preventDefault()}>
+          <label htmlFor="blog-search-input">Search articles</label>
+          <div><input id="blog-search-input" type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search topics, titles or tags" />
+            {query && <button type="button" onClick={() => setQuery("")}>Clear</button>}
+          </div>
+          <span aria-live="polite">{filteredBlogs.length} {filteredBlogs.length === 1 ? "article" : "articles"}</span>
+        </form>}
+        {!loading && !error && displayBlogs.length > 0 && !filteredBlogs.length && <p className="blog-no-results">No articles match “{query}”. Try another search.</p>}
         <div className="blog-grid">
-          {displayBlogs.map((article) => (
+          {filteredBlogs.map((article) => (
             <article key={article._id} className="blog-card">
               <div className="card-image">
                 <Link to={`/blog/${article.slug || article._id}`} className="read-more">
@@ -46,7 +63,7 @@ const Blog = () => {
                   <span>{formatBrandName(article.author)}</span>
                 </div>
                 <Link to={`/blog/${article.slug || article._id}`} className="read-more">
-                <h1>{article.title}</h1></Link>
+                <h2>{article.title}</h2></Link>
                 <p>{article.excerpt}</p>
                 <Link to={`/blog/${article.slug || article._id}`} className="read-more">
                   Read Article →
