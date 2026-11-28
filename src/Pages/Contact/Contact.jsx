@@ -108,12 +108,12 @@ const Contact = () => {
           <motion.div className="info" variants={fadeInUpVariants}>
             <div className="item">
               <FaEnvelope />
-              <a href="mailto:roysuttamwebsolutionakshi037@gmail.com">uttamwebsolution@gmail.com</a>
+              <a href="mailto:roysakshi037@gmail.com">roysakshi037@gmail.com</a>
             </div>
 
             <div className="item">
               <FaPhoneAlt />
-              <a href="tel:+919582586200">+91 9582 5862 00</a>
+              <a href="tel:+917428277019">+91 7428 277 019</a>
             </div>
 
             <div className="item">

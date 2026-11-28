@@ -73,11 +73,11 @@ const Footer = () => {
             </div>
             <div className="contact-item">
               <PhoneOutlinedIcon className="contact-icon" />
-              <a href="tel:+919582586200">+91 9582 5862 00</a>
+              <a href="tel:+917428277019">+91 7428 277 019</a>
             </div>
             <div className="contact-item">
               <EmailOutlinedIcon className="contact-icon" />
-              <a href="mailto:uttamwebsolution@gmail.com">uttamwebsolution@gmail.com</a>
+              <a href="mailto:roysakshi037@gmail.com">roysakshi037@gmail.com</a>
             </div>
           </div>
           <div className="payment-methods">
