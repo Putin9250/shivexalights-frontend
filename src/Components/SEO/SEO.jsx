@@ -40,8 +40,10 @@ export function applyPageMeta({ title, description, keywords }) {
 const SEO = ({ noIndex = false, settings }) => {
   const location = useLocation();
   const isHome = location.pathname === "/";
-  const customTitle = isHome ? settings?.seoTitle : "";
-  const customDescription = isHome ? settings?.seoDescription : "";
+  const guideSlug = location.pathname.split("/").filter(Boolean).join("/");
+  const publishedGuide = Object.hasOwn(guides, guideSlug) ? settings?.shoppingGuides?.[guideSlug] : null;
+  const customTitle = isHome ? settings?.seoTitle : publishedGuide?.title && publishedGuide.title + " | Shivexa Lighting";
+  const customDescription = isHome ? settings?.seoDescription : publishedGuide?.description;
   const customKeywords = isHome ? settings?.seoKeywords : "";
   const { contactEmail, contactPhone, contactAddress, contactMapUrl } = storeContact(settings);
 

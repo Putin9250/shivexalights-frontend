@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
+import { Link } from "react-router-dom";
 import "./EditorialCarousel.scss";
 
 const slides = [
@@ -9,6 +10,7 @@ const slides = [
     subtitle: "Sculptural Brilliance",
     description: "Hand‑blown Murano crystals suspended in a modern orbital arrangement. Each piece captures light like morning dew.",
     cta: "Explore the collection",
+    ctaPath: "/collection",
   },
   {
     id: 2,
@@ -17,6 +19,7 @@ const slides = [
     subtitle: "Architectural Elegance",
     description: "Minimalist pendants floating above natural stone surfaces. Where form meets function in perfect equilibrium.",
     cta: "Discover pendants",
+    ctaPath: "/collection?categories=Hanging%20Light",
   },
   {
     id: 3,
@@ -25,6 +28,7 @@ const slides = [
     subtitle: "Timeless Craftsmanship",
     description: "Warm ambient luminaires that transform living spaces into intimate sanctuaries of light.",
     cta: "View living collection",
+    ctaPath: "/collection",
   },
   {
     id: 4,
@@ -33,6 +37,7 @@ const slides = [
     subtitle: "Sculptural Installations",
     description: "Custom wall sconces and linear fixtures that dance across staircases and corridors.",
     cta: "Commission a design",
+    ctaPath: "/contact",
   },
 ];
 
@@ -124,7 +129,7 @@ const EditorialCarousel = () => {
             <h2 className="editorial-title">{currentSlide.title}</h2>
             <div className="editorial-subtitle">{currentSlide.subtitle}</div>
             <p className="editorial-description">{currentSlide.description}</p>
-            <button className="editorial-cta">{currentSlide.cta} →</button>
+            <Link className="editorial-cta" to={currentSlide.ctaPath}>{currentSlide.cta}</Link>
           </div>
         </div>
       </div>

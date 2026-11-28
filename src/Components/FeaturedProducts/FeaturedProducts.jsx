@@ -7,7 +7,6 @@ import useFetch from "../../Hooks/useFetch";
 import Cards from "../Cards/Cards";
 import "./FeaturedProducts.scss";
 
-import ArrowForwardIosIcon from "@mui/icons-material/ArrowForwardIos";
 import FavoriteBorderOutlinedIcon from "@mui/icons-material/FavoriteBorderOutlined";
 import FavoriteIcon from "@mui/icons-material/Favorite";
 import ShoppingCartOutlinedIcon from "@mui/icons-material/ShoppingCartOutlined";
@@ -134,7 +133,7 @@ const FeaturedProducts = () => {
               contemporary minimalism.
             </p>
             <Link to="/collection/featured" className="hero-cta">
-              View entire collection <ArrowForwardIosIcon />
+              View entire collection
             </Link>
           </div>
         </div>

@@ -1,0 +1,37 @@
+.admin-dashboard .shopping-guide-editor {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 960px;
+
+  fieldset { margin: 0; min-width: 0; }
+  .guide-editor-wide { grid-column: 1 / -1; }
+
+  .guide-editor-section-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .guide-editor-preview {
+    align-self: end;
+    justify-self: start;
+    text-decoration: none;
+  }
+
+  textarea, select {
+    min-width: 0;
+    width: 100%;
+    background: #fff;
+    color: inherit;
+    border: 1px solid #cccfc8;
+    border-radius: 8px;
+    font: inherit;
+    padding: 10px;
+  }
+
+  textarea { resize: vertical; }
+
+  @media (max-width: 700px) {
+    .admin-settings-card { grid-template-columns: minmax(0, 1fr); }
+  }
+}

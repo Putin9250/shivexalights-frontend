@@ -7,7 +7,6 @@ import useFetch from "../../Hooks/useFetch";
 import Cards from "../Cards/Cards";
 import "./TrendingProducts.scss";
 
-import ArrowForwardIosIcon from "@mui/icons-material/ArrowForwardIos";
 import FavoriteBorderOutlinedIcon from "@mui/icons-material/FavoriteBorderOutlined";
 import FavoriteIcon from "@mui/icons-material/Favorite";
 import ShoppingCartOutlinedIcon from "@mui/icons-material/ShoppingCartOutlined";
@@ -128,7 +127,6 @@ const trendingProducts = data?.products?.filter((item) => item.isTrending) || []
           <div className="header-actions">
             <Link to="/products?categories=trending" className="view-all-link">
               Explore All Trending
-              <ArrowForwardIosIcon className="arrow-icon" />
             </Link>
           </div>
         </div>
@@ -209,7 +207,7 @@ const trendingProducts = data?.products?.filter((item) => item.isTrending) || []
           </div>
           <div className="scroll-hint">
             <span className="hint-dot" />
-            <span className="hint-text">Swipe to explore →</span>
+            <span className="hint-text">Swipe to explore</span>
           </div>
         </div>
 

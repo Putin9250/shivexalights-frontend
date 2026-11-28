@@ -71,6 +71,8 @@ $ease: cubic-bezier(0.22, 1, 0.36, 1);
 // ===============================
 .carousel-inner {
   max-width: 1280px;
+  width: 100%;
+  min-width: 0;
   margin: 0 auto;
   display: flex;
   align-items: center;
@@ -88,6 +90,7 @@ $ease: cubic-bezier(0.22, 1, 0.36, 1);
 // ===============================
 .carousel-image {
   flex: 1.4;
+  min-width: 0;
   perspective: 1200px;
 
   .image-frame {
@@ -145,6 +148,7 @@ $ease: cubic-bezier(0.22, 1, 0.36, 1);
 // ===============================
 .carousel-text {
   flex: 1;
+  min-width: 0;
   opacity: 0;
   transform: translateY(25px);
   transition: all 0.9s $ease;
@@ -191,11 +195,12 @@ $ease: cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .editorial-title {
-    font-size: 2.2rem;
+    font-size: clamp(1.7rem, 3.2vw, 2.2rem);
     font-weight: 500;
     color: $text-main;
     line-height: 1.2;
     margin-bottom: 0.5rem;
+    overflow-wrap: anywhere;
 
     animation: fadeUp 1s $ease both;
   }
@@ -335,10 +340,20 @@ $ease: cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .editorial-title {
-    font-size: 1.7rem;
+    font-size: clamp(1.55rem, 6vw, 1.9rem);
   }
 
   .carousel-image .image-frame img {
     aspect-ratio: 4 / 3;
   }
+}
+
+@media (max-width: 900px) {
+  .editorial-carousel { padding: 2rem 1rem; }
+  .carousel-image, .carousel-text { width: 100%; }
+  .carousel-image .image-frame { border-radius: 20px; }
+  .carousel-text .text-content { width: 100%; padding-inline: 4px; }
+  .carousel-text .editorial-label { letter-spacing: 3px; }
+  .carousel-text .editorial-description { font-size: .92rem; }
+  .carousel-nav { margin-top: 1.5rem; gap: 1rem; }
 }

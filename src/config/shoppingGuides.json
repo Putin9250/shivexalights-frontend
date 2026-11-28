@@ -1,56 +1,92 @@
 {
   "delivery": {
     "title": "Shipping & delivery",
-    "description": "Check delivery coverage in New Delhi, estimated timing and how to ask about another location.",
+    "description": "We deliver in New Delhi. Shipping is free, and estimated delivery is 3–5 days.",
     "sections": [
-      [
-        "Where we deliver",
-        "We deliver in New Delhi. For another location, share your PIN code and the product you’re interested in with our team before placing an order."
-      ],
-      [
-        "Cost and timing",
-        "Our product pages list free shipping and an estimated delivery time of 3–5 days. If your installation is scheduled for a particular date, contact us to confirm timing for your fixture."
-      ],
-      [
-        "After placing an order",
-        "Open My orders to review your purchase. Include your order number when asking about a delivery."
-      ]
+      {
+        "title": "Check your delivery address",
+        "body": "If your PIN code is outside New Delhi, contact us before placing an order. Send the PIN code, the fixture you’re interested in, and the quantity so we can confirm whether delivery is possible.",
+        "link": {
+          "to": "/contact",
+          "label": "Ask about delivery"
+        }
+      },
+      {
+        "title": "Planning an installation?",
+        "body": "Allow for the estimated 3–5 day delivery window. If you need the fixture by a specific date, ask us to confirm timing before you book an installer."
+      },
+      {
+        "title": "Check an existing order",
+        "body": "Find your order number in My orders. If your delivery is overdue or you need to correct an address or phone number, share that number when you contact us.",
+        "link": {
+          "to": "/order",
+          "label": "View my orders"
+        }
+      },
+      {
+        "title": "When your fixture arrives",
+        "body": "Check the fixture, finish, and parts against your order. If something is missing, damaged, or different from what you ordered, take photos and keep the packaging while we review the issue.",
+        "link": {
+          "to": "/returns",
+          "label": "Get help with an order"
+        }
+      }
     ]
   },
   "returns": {
     "title": "Returns & order support",
-    "description": "Find the seven-day return information and the details to send when you need help with an order.",
+    "description": "Shivexa Lighting offers a 7-day return policy. Here’s what to send us and how to get help with a damaged, missing, or incorrect item.",
     "sections": [
-      [
-        "Request a return",
-        "Our product pages list a 7-day return policy. Contact our team promptly with your order number and the item you want to return so we can confirm eligibility and next steps."
-      ],
-      [
-        "If a fixture arrives damaged",
-        "Take a photo of the fixture and its packaging. Describe the problem when you contact us and keep the packaging while the team reviews your request."
-      ],
-      [
-        "Find your purchase",
-        "Use My orders to look up the product, size and order details. Ask the team for return instructions before sending a fixture back."
-      ]
+      {
+        "title": "Request a return",
+        "body": "Contact us as soon as you know you want to return an item. We’ll confirm whether it’s eligible and tell you how to return it. Please wait for those instructions before sending the fixture back.",
+        "link": {
+          "to": "/contact",
+          "label": "Contact us about a return"
+        }
+      },
+      {
+        "title": "If something arrives damaged or incorrect",
+        "body": "Take photos before installing the fixture. Include a clear photo of the issue and the shipping label. If a part is missing, tell us which part or send a photo of everything that was in the box. Keep the packaging and accessories while we review the issue."
+      },
+      {
+        "title": "What to include in your message",
+        "items": [
+          "Your order number and the name of the fixture",
+          "The size or finish you ordered, if applicable",
+          "A brief description of what happened, with photos if relevant"
+        ],
+        "link": {
+          "to": "/order",
+          "label": "Find my order number"
+        }
+      }
     ]
   },
   "lighting-size-guide": {
     "title": "Lighting size guide",
-    "description": "Measure your space and compare fixture sizes before choosing a chandelier, pendant or wall light.",
+    "description": "Use a tape measure to check fixture width, hanging height, and clearance before you order.",
     "sections": [
-      [
-        "Measure the space",
-        "Record your ceiling height and the width of the table, mirror or room where the light will go. For a hanging fixture, measure the available drop as well as the width."
-      ],
-      [
-        "Compare the fixture",
-        "Mark out the fixture’s width with tape or paper. Check how it looks from the doorway and whether nearby doors or cabinets have room to open."
-      ],
-      [
-        "Choose a size",
-        "When a product offers sizes, select a size to see its price and available quantity. If a dimension is missing, send the product name and your measurements to our team before ordering."
-      ]
+      {
+        "title": "Chandeliers and pendants",
+        "body": "Measure the width of the table or island and the distance from the ceiling to its surface. Compare those figures with the fixture’s widest point and its full hanging drop, including the chain, rod, or cord. If you’re placing several pendants, mark their positions first so you can see how much space each one has."
+      },
+      {
+        "title": "Ceiling lights in hallways and open rooms",
+        "body": "Measure from the ceiling to the floor, then subtract the full depth of the installed fixture. The result is the clearance underneath. Check the spot against nearby doors, wardrobes, or fans so they have room to move."
+      },
+      {
+        "title": "Wall and mirror lights",
+        "body": "Measure the wall space around your mirror, cabinet, or headboard. Check the fixture’s width, height, and how far it projects from the wall. Mark the mounting spot with tape and check that doors or cabinet panels can still open."
+      },
+      {
+        "title": "Compare sizes on the product page",
+        "body": "When a fixture has size options, choose one to see its price and availability. If a measurement is missing, send us the product name, the size you’re considering, and your measurements.",
+        "link": {
+          "to": "/contact",
+          "label": "Ask us about a size"
+        }
+      }
     ]
   }
 }

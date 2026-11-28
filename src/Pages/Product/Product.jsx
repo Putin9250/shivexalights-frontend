@@ -6,13 +6,15 @@ import useFetch from "../../Hooks/useFetch";
 import FavoriteBorderIcon from "@mui/icons-material/FavoriteBorder";
 import { useDispatch, useSelector } from "react-redux";
 import { addToCart } from "../../redux/cartReducer";
+import { FiZoomIn } from "react-icons/fi";
+import ProductPhotoViewer from "./ProductPhotoViewer";
 import ShareIcon from "@mui/icons-material/Share";
 import ShoppingCartCheckoutIcon from "@mui/icons-material/ShoppingCartCheckout";
 import { toggleWishlist } from "../../redux/wishlistReducer";
 import RandomProducts from "../../Components/RandomProducts/RandomProducts";
 import { API_UPLOAD_URL } from "../../config/api";
 
-const ProductImage = ({ src, fallback, skeletonClassName, alt, loading, onClick }) => {
+const ProductImage = ({ src, fallback, skeletonClassName, alt, loading }) => {
   const [loaded, setLoaded] = useState(false);
 
   const handleImageNode = (node) => {
@@ -32,11 +34,38 @@ const ProductImage = ({ src, fallback, skeletonClassName, alt, loading, onClick 
         src={src || fallback}
         alt={alt}
         loading={loading}
-        onClick={onClick}
         onLoad={() => setLoaded(true)}
         onError={handleError}
       />
     </>
+  );
+};
+
+const RelatedProductArticles = ({ productId }) => {
+  const { data: blogs, error } = useFetch("/blogs");
+  if (error || !Array.isArray(blogs)) return null;
+
+  const articles = blogs.filter((article) => (article.relatedProducts || []).some(
+    (reference) => String(reference?._id ?? reference) === String(productId),
+  )).slice(0, 3);
+  if (!articles.length) return null;
+
+  return (
+    <section className="product-articles" aria-labelledby="product-articles-heading">
+      <h2 id="product-articles-heading">Related articles</h2>
+      <ul>
+        {articles.map((article) => (
+          <li key={article._id}>
+            <Link to={"/blog/" + (article.slug || article._id)}>
+              {article.coverImg && (
+                <img src={article.coverImg} alt="" loading="lazy" onError={(event) => { event.currentTarget.hidden = true; }} />
+              )}
+              <span>{article.title}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 };
 
@@ -45,6 +74,7 @@ const Product = () => {
   const { search } = useLocation();
   const dispatch = useDispatch();
   const [selectedImg, setSelectedImg] = useState(0);
+  const [photoViewerOpen, setPhotoViewerOpen] = useState(false);
   const [quantity, setQuantity] = useState(1);
   const [selectedSize, setSelectedSize] = useState(null);
 
@@ -59,6 +89,7 @@ const Product = () => {
 
   useEffect(() => {
     setSelectedImg(0);
+    setPhotoViewerOpen(false);
     setQuantity(1);
     const firstAvailableSize = sizes.find((size) => {
       const sizeStock = Number.isFinite(Number(size.stock)) ? Number(size.stock) : Number(product?.stock ?? 0);
@@ -179,22 +210,22 @@ const Product = () => {
     );
   };
 
-  const handleThumbnailClick = (index) => {
-    setSelectedImg(index);
-    if (window.innerWidth <= 768) {
-      document
-        .querySelector(".mainImg")
-        ?.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
-  };
+  const description = product.description?.trim();
 
   return (
     <>
       <div className="product">
         <div className="left">
-          <div className="images">
+          {images.length > 1 && <div className="images">
             {images.map((img, index) => (
-              <div key={img} className="thumbnail-wrapper">
+              <button
+                key={img + index}
+                type="button"
+                className="thumbnail-wrapper"
+                aria-label={"View product image " + (index + 1)}
+                aria-pressed={selectedImg === index}
+                onClick={() => setSelectedImg(index)}
+              >
                 <ProductImage
                   key={img}
                   src={img}
@@ -202,11 +233,10 @@ const Product = () => {
                   skeletonClassName="thumbnail-skeleton"
                   alt=""
                   loading="lazy"
-                  onClick={() => handleThumbnailClick(index)}
                 />
-              </div>
+              </button>
             ))}
-          </div>
+          </div>}
           <div className="mainImg">
             <ProductImage
               key={images[selectedImg] || fallbackImage}
@@ -216,6 +246,16 @@ const Product = () => {
               alt={product.title}
               loading="eager"
             />
+            {images[selectedImg] && (
+              <button
+                className="product-photo-open"
+                type="button"
+                aria-haspopup="dialog"
+                onClick={() => setPhotoViewerOpen(true)}
+              >
+                <span><FiZoomIn aria-hidden="true" /> Zoom photo</span>
+              </button>
+            )}
           </div>
         </div>
 
@@ -235,7 +275,7 @@ const Product = () => {
               </span>
             )}
           </div>
-          <p>{product.description}</p>
+          {description && <p>{description}</p>}
 
           {hasSizes && (
             <div className="size-selector">
@@ -323,14 +363,21 @@ const Product = () => {
             <div className="item">📦 Delivery in 3–5 days</div>
             <div className="item">↩ 7-day return policy</div>
           </div>
-          <nav className="product-help-links" aria-label="Shopping help">
-            <Link to="/delivery">Delivery details</Link><Link to="/returns">Returns & support</Link><Link to="/lighting-size-guide">Size guide</Link>
-          </nav>
           <p className="delivery-note">
             Delivery is available in New Delhi only. For other locations, please <Link to="/contact">contact us</Link>.
           </p>
         </div>
       </div>
+      {photoViewerOpen && images[selectedImg] && (
+        <ProductPhotoViewer
+          images={images}
+          initialIndex={selectedImg}
+          title={product.title}
+          fallback={fallbackImage}
+          onClose={() => setPhotoViewerOpen(false)}
+        />
+      )}
+      <RelatedProductArticles productId={product._id} />
       <RandomProducts count={8} currentProductId={product._id} selectedProducts={product.recommendedProducts} />
     </>
   );

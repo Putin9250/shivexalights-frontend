@@ -13,8 +13,8 @@ html {
 }
 
 /* Keep the document at its current offset while any storefront drawer is open. */
-html:has(.app :is(.cart-overlay, .wishlist-overlay, .srch__backdrop, .mobile-filter-sheet)),
-html:has(.app :is(.cart-overlay, .wishlist-overlay, .srch__backdrop, .mobile-filter-sheet)) body {
+html:has(.app :is(.store-drawer, .mobile-filter-sheet)),
+html:has(.app :is(.store-drawer, .mobile-filter-sheet)) body {
   overflow: hidden;
   overscroll-behavior: none;
 }
@@ -34,10 +34,9 @@ html:has(.app :is(.cart-overlay, .wishlist-overlay, .srch__backdrop, .mobile-fil
   a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 }
 @media (max-width: 700px) {
-  .app .about-page :is(.hero, .story), .app .contact-page .container,
-  .app .blog-page .blog-hero, .app .blog-detail-page { padding-block: 28px; }
-  .app .blog-page { padding-bottom: 28px; }
-  .app .shopping-guide header { padding-block: 8px 16px; }
+  .app .contact-page .container,
+  .app .blog-detail-page { padding-block: 42px; }
+  .app .blog-page { padding-bottom: 42px; }
   .app .mobile-menu .mobile-body { padding-block: 10px; }
   .app .mobile-menu .mobile-section { margin-bottom: 16px; }
   .app .mobile-menu .mobile-section a { border-bottom: 0; }

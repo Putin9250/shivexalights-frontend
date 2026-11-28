@@ -1,11 +1,74 @@
-.shopping-guide { max-width: 1080px; margin: auto; padding: clamp(24px,5vw,72px) 22px;
-  a { color: #624819; text-decoration: none; font-weight: 600; }
-  header { padding: 24px 0; border-bottom: 1px solid #dbd2c3; }
-  h1 { margin: 0; font-size: clamp(2rem,4vw,3.4rem); }
-  p { max-width: 65ch; line-height: 1.65; }
-  .guide-layout { display: grid; grid-template-columns: minmax(0,2fr) minmax(200px,1fr); gap: 6%; align-items: start; }
-  section { padding: 18px 0; border-bottom: 1px solid #ece7de; }
-  h2 { margin: 0; font-size: 1.35rem; }
-  aside { margin-top: 18px; padding: 22px; background: #f8f5ef; display: grid; gap: 12px; }
-  @media(max-width:700px){ .guide-layout { display:block; } }
+.shopping-guide {
+  max-width: 1080px;
+  margin: auto;
+  padding: clamp(28px, 5vw, 60px) clamp(16px, 4vw, 28px);
+  color: #2c2b28;
+
+  .guide-header {
+    border-bottom: 1px solid #dbd2c3;
+    padding-bottom: 22px;
+  }
+
+  h1, h2 {
+    margin: 0;
+    font-family: 'Playfair Display', Georgia, serif;
+    line-height: 1.2;
+  }
+
+  h1 { font-size: clamp(2rem, 4vw, 3.25rem); }
+  h2 { font-size: clamp(1.24rem, 2.2vw, 1.5rem); }
+
+  p, ul {
+    margin: 9px 0 0;
+    max-width: 65ch;
+    color: #514c45;
+    line-height: 1.65;
+    font-family: 'Inter', sans-serif;
+    font-size: .95rem;
+  }
+
+  p { white-space: pre-line; }
+  ul { padding-inline-start: 1.25rem; }
+  li + li { margin-top: 4px; }
+
+  a {
+    color: #704f28;
+    font-family: 'Inter', sans-serif;
+    font-weight: 600;
+    font-size: .9rem;
+  }
+
+  a:hover { color: #412c15; }
+
+  .guide-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(185px, 235px);
+    gap: clamp(24px, 5vw, 56px);
+    align-items: start;
+  }
+
+  section {
+    padding-block: 20px;
+    border-bottom: 1px solid #ece7de;
+  }
+
+  .guide-action { display: inline-block; margin-top: 10px; }
+
+  .guide-nav {
+    display: grid;
+    margin-top: 20px;
+    padding: 16px 18px;
+    background: #f8f5ef;
+    border: 1px solid #e9e1d5;
+    border-radius: 6px;
+
+    h2 { margin-bottom: 6px; }
+    a { display: flex; align-items: center; min-height: 44px; }
+    a + a { border-top: 1px solid #e9e1d5; }
+  }
+
+  @media (max-width: 700px) {
+    .guide-layout { grid-template-columns: minmax(0, 1fr); }
+    .guide-nav { margin-top: 0; }
+  }
 }

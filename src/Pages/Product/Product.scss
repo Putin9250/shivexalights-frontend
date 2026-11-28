@@ -325,7 +325,7 @@
     }
 
     .delivery-note {
-      margin: -10px 0 0;
+      margin: 0;
       font-size: 0.88rem;
       color: #6b7280;
 
@@ -502,5 +502,80 @@
   color: #c9a86a;
 }
 
-.product-help-links { display:flex; flex-wrap:wrap; gap:8px 18px; margin:12px 0; font-size:.9rem; }
-.product-help-links a { color:#694f24; text-decoration:none; text-underline-offset:3px; }
+.product .left .images .thumbnail-wrapper {
+  display: block;
+  padding: 0;
+  border: 2px solid transparent;
+  &[aria-pressed="true"] { border-color: #9b733d; }
+  &:focus-visible { outline: 2px solid #805a2e; outline-offset: -2px; }
+}
+
+.product-articles {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 0 clamp(20px, 4vw, 60px);
+
+  h2 {
+    border-top: 1px solid #e7e0d6;
+    padding-top: 18px;
+    margin: 0 0 14px;
+    font-size: clamp(1.4rem, 2.4vw, 1.8rem);
+  }
+
+  ul {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  a {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    padding: 10px;
+    border: 1px solid #e7e0d6;
+    border-radius: 8px;
+    color: #2c2b28;
+    overflow-wrap: anywhere;
+
+    &:is(:hover, :focus-visible) { border-color: #9b733d; }
+  }
+
+  img { width: 72px; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 4px; flex: none; }
+
+  @media (max-width: 760px) {
+    ul { grid-template-columns: minmax(0, 1fr); }
+  }
+}
+
+.product .mainImg .product-photo-open {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 12px;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: zoom-in;
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 11px;
+    border-radius: 6px;
+    background: #fffdf9;
+    color: #2c2b28;
+    font: 600 .85rem Inter, sans-serif;
+    box-shadow: 0 1px 5px rgba(0, 0, 0, .18);
+  }
+
+  &:focus-visible { outline: 2px solid #805a2e; outline-offset: -3px; }
+}

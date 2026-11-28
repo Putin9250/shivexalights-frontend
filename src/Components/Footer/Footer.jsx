@@ -1,5 +1,6 @@
 import React from "react";
 import "./Footer.scss";
+import Newsletter from "../Contact/Contact";
 import EmailOutlinedIcon from "@mui/icons-material/EmailOutlined";
 import PhoneOutlinedIcon from "@mui/icons-material/PhoneOutlined";
 import LocationOnOutlinedIcon from "@mui/icons-material/LocationOnOutlined";
@@ -16,6 +17,7 @@ const Footer = ({ settings }) => {
 
   return (
     <footer className="footer">
+      {settings?.showNewsletter !== false && <Newsletter />}
       <div className="footer-main">
         <div className="footer-section">
           <h3 className="footer-title">Shop lighting</h3>
@@ -44,7 +46,7 @@ const Footer = ({ settings }) => {
         <div className="footer-section">
           <h3 className="footer-title">Shopping help</h3>
           <ul className="footer-links">{Object.entries(guides).map(([slug, guide]) =>
-            <li key={slug}><Link to={"/" + slug}>{guide.title}</Link></li>)}</ul>
+            <li key={slug}><Link to={"/" + slug}>{settings?.shoppingGuides?.[slug]?.title ?? guide.title}</Link></li>)}</ul>
         </div>
 
         <div className="footer-section">
@@ -63,9 +65,10 @@ const Footer = ({ settings }) => {
               <a href={`mailto:${contact.contactEmail}`}>{contact.contactEmail}</a>
             </div>
           </div>
-          <div className="payment-methods">
-            <img src={BrandLogo} alt="Shivexa Lighting" loading="lazy"/>
-          </div>
+        </div>
+
+        <div className="footer-brand">
+          <img src={BrandLogo} alt="Shivexa Lighting" loading="lazy" />
         </div>
       </div>
 

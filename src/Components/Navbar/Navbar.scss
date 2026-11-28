@@ -23,6 +23,7 @@ $white: #ffffff;
 $border: #f0d9dd;
 $shadow: 0 4px 18px rgba(192, 128, 129, 0.08);
 $transition: 0.3s ease;
+$drawer-duration: 0.35s;
 
 /* ===== TOP BAR ===== */
 .top-bar {
@@ -408,7 +409,7 @@ $transition: 0.3s ease;
   background: $white;
   box-shadow: -5px 0 20px rgba(192, 128, 129, 0.15);
   z-index: 999;
-  transition: right 0.35s ease;
+  transition: right $drawer-duration ease;
   flex-direction: column;
 
   &.open {
@@ -606,3 +607,27 @@ $transition: 0.3s ease;
   .mobile-menu { width: 100%; max-width: 100%; }
   .search-panel { width: 100%; max-width: 100%; }
 }
+
+.store-drawer {
+  --drawer-duration: #{$drawer-duration};
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  justify-content: flex-end;
+  animation: store-drawer-backdrop-in var(--drawer-duration) ease both;
+
+  > div { animation: store-drawer-in var(--drawer-duration) ease both; }
+
+  &.is-closing {
+    animation-name: store-drawer-backdrop-out;
+    > div { animation-name: store-drawer-out; }
+  }
+
+  @media (prefers-reduced-motion: reduce) { --drawer-duration: 1ms; }
+}
+
+@keyframes store-drawer-in { from { transform: translateX(100%); } }
+@keyframes store-drawer-out { to { transform: translateX(100%); } }
+@keyframes store-drawer-backdrop-in { to { background-color: rgba(0, 0, 0, 0.3); } }
+@keyframes store-drawer-backdrop-out { from { background-color: rgba(0, 0, 0, 0.3); } }

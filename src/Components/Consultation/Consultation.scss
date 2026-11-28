@@ -1,6 +1,6 @@
 .lux-section {
   background: #f7f3ed; // ivory (IMPORTANT: not black)
-  padding: 6rem 2rem;
+  padding: clamp(2.5rem, 5vw, 4.5rem) 2rem;
   display: flex;
   justify-content: center;
 }
@@ -10,15 +10,6 @@
   display: flex;
   gap: 80px;
   align-items: center;
-  opacity: 0;
-  transform: translateY(40px);
-  transition: 0.9s ease;
-
-  &.show {
-    opacity: 1;
-    transform: translateY(0);
-  }
-
   @media (max-width: 900px) {
     flex-direction: column;
     gap: 40px;
@@ -39,19 +30,9 @@
   img {
     width: 100%;
     display: block;
-    aspect-ratio: 4/5;
+    aspect-ratio: 4 / 3;
     object-fit: cover;
     transition: transform 1.2s ease;
-  }
-
-  .veil {
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(
-      to bottom,
-      rgba(247, 243, 237, 0.1),
-      rgba(247, 243, 237, 0.4)
-    );
   }
 
   .img-wrap:hover img {
@@ -62,41 +43,19 @@
 /* TEXT SIDE */
 .lux-content {
   flex: 1;
-
-  .tag {
-    font-size: 0.75rem;
-    letter-spacing: 3px;
-    color: #b89a6a;
-    text-transform: uppercase;
-  }
+  min-width: 0;
 
   h2 {
     font-size: 2.8rem;
     font-family: "Playfair Display", serif;
     margin: 1rem 0;
-
-    span {
-      color: #b89a6a;
-    }
   }
 
   p {
     color: #6b645b;
     line-height: 1.7;
-    margin-bottom: 2rem;
+    margin: 0 0 1rem;
     max-width: 420px;
-  }
-
-  ul {
-    list-style: none;
-    padding: 0;
-    margin-bottom: 2rem;
-
-    li {
-      margin-bottom: 0.6rem;
-      color: #3b3630;
-      font-size: 0.9rem;
-    }
   }
 
   .btn {
@@ -113,4 +72,12 @@
       color: white;
     }
   }
+}
+
+@media (max-width: 700px) {
+  .lux-section { padding: 2.5rem 1rem; }
+  .lux-container { width: 100%; gap: 24px; }
+  .lux-image { width: 100%; }
+  .lux-image img { aspect-ratio: 4 / 3; }
+  .lux-content h2 { font-size: clamp(2rem, 8vw, 2.5rem); line-height: 1.12; }
 }

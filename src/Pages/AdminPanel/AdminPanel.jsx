@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import axios from "axios";
-import { FiGrid, FiShoppingBag, FiBox, FiPlus, FiFileText, FiEdit3, FiStar, FiMail, FiLogOut, FiMenu, FiExternalLink, FiSliders } from "react-icons/fi";
+import { FiGrid, FiShoppingBag, FiBox, FiPlus, FiFileText, FiEdit3, FiStar, FiMail, FiLogOut, FiMenu, FiExternalLink, FiSliders, FiSearch } from "react-icons/fi";
 import {
   downloadProductImportTemplate,
   exportRowsToExcel,
@@ -12,15 +12,18 @@ import { API_URL } from "../../config/api";
 import "./AdminPanel.scss";
 import "./AdminWorkspace.scss";
 import StorefrontSettings from "./StorefrontSettings";
+import ShoppingGuideEditor from "./ShoppingGuideEditor";
 import MetaFields, { metaFields } from "./MetaFields";
 import { samples } from "./adminSampleData";
 import AdminAnalytics from "./AdminAnalytics";
 
 const API = API_URL;
+const productPhotoLabels = ["Main photo URL", "Room photo URL", "Detail photo URL", "Alternate angle URL"];
 const navGroups = [
   { label: "Workspace", items: [["dashboard", "Overview", FiGrid], ["orders", "Orders", FiShoppingBag]] },
   { label: "Catalog", items: [["products", "Products", FiBox], ["add", "Add product", FiPlus]] },
-  { label: "Content", items: [["storefront", "Storefront", FiSliders], ["seo", "SEO", FiSliders], ["blog", "Blog posts", FiFileText], ["blog-editor", "Blog editor", FiEdit3], ["testimonials", "Testimonials", FiStar], ["newsletter", "Subscribers", FiMail]] },
+  { label: "Content", items: [["storefront", "Storefront", FiSliders], ["seo", "SEO", FiSearch], ["blog", "Blog posts", FiFileText], ["blog-editor", "Blog editor", FiEdit3], ["testimonials", "Testimonials", FiStar], ["newsletter", "Subscribers", FiMail]] },
+  { label: "Pages", items: [["shopping-guides", "Shopping guides", FiFileText]] },
 ];
 const tabDescriptions = {
   orders: "Review customer orders and update fulfillment status.",
@@ -32,6 +35,7 @@ const tabDescriptions = {
   "blog-editor": "Write and prepare articles for the lighting journal.",
   testimonials: "Manage the reviews displayed on the storefront.",
   newsletter: "Find, remove or export newsletter subscribers.",
+  "shopping-guides": "Edit shipping, returns and fitting advice shown on the storefront.",
 };
 const missingMeta = (product) => !product.seoTitle?.trim() || !product.seoDescription?.trim();
 
@@ -847,6 +851,7 @@ const AdminPanel = () => {
           </div>}
           {activeTab === "storefront" && <StorefrontSettings />}
           {activeTab === "seo" && <StorefrontSettings seo />}
+          {activeTab === "shopping-guides" && <ShoppingGuideEditor />}
           {/* ── DASHBOARD ── */}
           {activeTab === "dashboard" && (
             <div className="dashboard-view">
@@ -1326,93 +1331,130 @@ const AdminPanel = () => {
                     ) : (
                       <div className="product-preview-empty">No image</div>
                     )}
-                    <p>Changes are saved directly to MongoDB.</p>
                   </aside>
                   <div className="admin-form product-edit-form">
                     <div className="form-section">
                       <h3>Product information</h3>
                       <div className="form-grid">
-                        <input
-                          className="form-input span-2"
-                          placeholder="Product title"
-                          value={productDraft.title}
-                          onChange={(e) =>
-                            setProductDraft({
-                              ...productDraft,
-                              title: e.target.value,
-                            })
-                          }
-                        />
-                        <textarea
-                          className="form-input span-2"
-                          rows={4}
-                          placeholder="Description"
-                          value={productDraft.description || ""}
-                          onChange={(e) =>
-                            setProductDraft({
-                              ...productDraft,
-                              description: e.target.value,
-                            })
-                          }
-                        />
-                        <input
-                          className="form-input"
-                          type="number"
-                          placeholder="Price"
-                          value={productDraft.price}
-                          onChange={(e) =>
-                            setProductDraft({
-                              ...productDraft,
-                              price: e.target.value,
-                            })
-                          }
-                        />
-                        <input
-                          className="form-input"
-                          type="number"
-                          placeholder="Old price"
-                          value={productDraft.oldPrice || ""}
-                          onChange={(e) =>
-                            setProductDraft({
-                              ...productDraft,
-                              oldPrice: e.target.value,
-                            })
-                          }
-                        />
-                        <input
-                          className="form-input"
-                          type="number"
-                          placeholder="Stock"
-                          value={productDraft.stock ?? ""}
-                          onChange={(e) =>
-                            setProductDraft({
-                              ...productDraft,
-                              stock: e.target.value,
-                            })
-                          }
-                        />
-                        <input
-                          className="form-input"
-                          placeholder="Categories (comma-separated)"
-                          value={productDraft.categoriesText}
-                          onChange={(e) =>
-                            setProductDraft({
-                              ...productDraft,
-                              categoriesText: e.target.value,
-                            })
-                          }
-                        />
-                        <input
-                          className="form-input span-2"
-                          placeholder="Sizes (for example: Small:1999:4, Large:2499:2)"
-                          value={productDraft.sizesText}
-                          onChange={(e) =>
-                            setProductDraft({
-                              ...productDraft,
-                              sizesText: e.target.value,
-                            })
-                          }
-                        />
+                        <label className="admin-field span-2">
+                          <span>Product title</span>
+                          <input
+                            className="form-input"
+                            value={productDraft.title}
+                            onChange={(e) =>
+                              setProductDraft({
+                                ...productDraft,
+                                title: e.target.value,
+                              })
+                            }
+                          />
+                        </label>
+                        <label className="admin-field span-2">
+                          <span>Description</span>
+                          <textarea
+                            className="form-input"
+                            rows={4}
+                            value={productDraft.description || ""}
+                            onChange={(e) =>
+                              setProductDraft({
+                                ...productDraft,
+                                description: e.target.value,
+                              })
+                            }
+                          />
+                        </label>
+                        <label className="admin-field">
+                          <span>Price (₹)</span>
+                          <input
+                            className="form-input"
+                            type="number"
+                            value={productDraft.price}
+                            onChange={(e) =>
+                              setProductDraft({
+                                ...productDraft,
+                                price: e.target.value,
+                              })
+                            }
+                          />
+                        </label>
+                        <label className="admin-field">
+                          <span>Previous price (₹)</span>
+                          <input
+                            className="form-input"
+                            type="number"
+                            value={productDraft.oldPrice || ""}
+                            onChange={(e) =>
+                              setProductDraft({
+                                ...productDraft,
+                                oldPrice: e.target.value,
+                              })
+                            }
+                          />
+                        </label>
+                        <label className="admin-field">
+                          <span>Stock quantity</span>
+                          <input
+                            className="form-input"
+                            type="number"
+                            value={productDraft.stock ?? ""}
+                            onChange={(e) =>
+                              setProductDraft({
+                                ...productDraft,
+                                stock: e.target.value,
+                              })
+                            }
+                          />
+                        </label>
+                        <label className="admin-field">
+                          <span>Categories</span>
+                          <input
+                            className="form-input"
+                            placeholder="Chandeliers, Pendant lights"
+                            value={productDraft.categoriesText}
+                            onChange={(e) =>
+                              setProductDraft({
+                                ...productDraft,
+                                categoriesText: e.target.value,
+                              })
+                            }
+                          />
+                        </label>
+                        <label className="admin-field span-2">
+                          <span>Sizes (name:price:stock)</span>
+                          <input
+                            className="form-input"
+                            placeholder="Small:1999:4, Large:2499:2"
+                            value={productDraft.sizesText}
+                            onChange={(e) =>
+                              setProductDraft({
+                                ...productDraft,
+                                sizesText: e.target.value,
+                              })
+                            }
+                          />
+                        </label>
+                      </div>
+                    </div>
+                    <div className="form-section">
+                      <h3>Product photos</h3>
+                      <p className="form-hint">Paste image URLs. Use portrait photos at 1500 × 2000 px in WebP or JPG. The main photo appears first in the store.</p>
+                      <div className="form-grid">
+                        {["img", "img2", "img3", "img4"].map((key, index) => (
+                          <label key={key} className="admin-field">
+                            <span>{productPhotoLabels[index]}</span>
+                            <input
+                              className="form-input"
+                              placeholder="https://…"
+                              value={productDraft[key] || ""}
+                              onChange={(e) =>
+                                setProductDraft({
+                                  ...productDraft,
+                                  [key]: e.target.value,
+                                })
+                              }
+                            />
+                          </label>
+                        ))}
                       </div>
                     </div>
                     <MetaFields value={productDraft} onChange={setProductDraft} fallback={productDraft} />
@@ -1430,14 +1472,16 @@ const AdminPanel = () => {
                           selected
                         </span>
                       </div>
-                      <input
-                        className="recommendation-search"
-                        placeholder="Search products to recommend..."
-                        value={editRecommendationSearch}
-                        onChange={(e) =>
-                          setEditRecommendationSearch(e.target.value)
-                        }
-                      />
+                      <label className="admin-field admin-field-search">
+                        <span>Search products to recommend</span>
+                        <input
+                          className="recommendation-search"
+                          value={editRecommendationSearch}
+                          onChange={(e) =>
+                            setEditRecommendationSearch(e.target.value)
+                          }
+                        />
+                      </label>
                       <div className="recommendation-picker">
                         {products
                           .filter(
@@ -1489,25 +1533,6 @@ const AdminPanel = () => {
                               </label>
                             );
                           })}
-                      </div>
-                    </div>
-                    <div className="form-section">
-                      <h3>Images</h3>
-                      <div className="form-grid">
-                        {["img", "img2", "img3", "img4"].map((key, index) => (
-                          <input
-                            key={key}
-                            className="form-input"
-                            placeholder={`Image ${index + 1} URL`}
-                            value={productDraft[key] || ""}
-                            onChange={(e) =>
-                              setProductDraft({
-                                ...productDraft,
-                                [key]: e.target.value,
-                              })
-                            }
-                          />
-                        ))}
                       </div>
                     </div>
                     <div className="form-section product-flags-editor">
@@ -1571,7 +1596,7 @@ const AdminPanel = () => {
           {/* ── ADD PRODUCT ── */}
           {activeTab === "add" && (
             <div className="section-view">
-              <form className="admin-form" onSubmit={handleAddProduct}>
+              <form className="admin-form product-add-form" onSubmit={handleAddProduct}>
                 <div className="form-section product-import-panel">
                   <div>
                     <h3>Import products from Excel</h3>
@@ -1603,70 +1628,176 @@ const AdminPanel = () => {
                   </div>
                 </div>
                 <div className="form-section">
-                  <h3>Basic Info</h3>
+                  <h3>Product information</h3>
                   <div className="form-grid">
-                    <input
-                      className="form-input span-2"
-                      placeholder="Product Title *"
-                      value={newProduct.title}
-                      onChange={(e) =>
-                        setNewProduct({ ...newProduct, title: e.target.value })
-                      }
-                    />
-                    <textarea
-                      className="form-input span-2"
-                      placeholder="Description"
-                      rows={4}
-                      value={newProduct.description}
-                      onChange={(e) =>
-                        setNewProduct({
-                          ...newProduct,
-                          description: e.target.value,
-                        })
-                      }
-                    />
-                    <input
-                      className="form-input"
-                      type="number"
-                      placeholder="Price (₹) *"
-                      value={newProduct.price}
-                      onChange={(e) =>
-                        setNewProduct({ ...newProduct, price: e.target.value })
-                      }
-                    />
-                    <input
-                      className="form-input"
-                      type="number"
-                      placeholder="Old Price (₹)"
-                      value={newProduct.oldPrice}
-                      onChange={(e) =>
-                        setNewProduct({
-                          ...newProduct,
-                          oldPrice: e.target.value,
-                        })
-                      }
-                    />
-                    <input
-                      className="form-input"
-                      type="number"
-                      placeholder="Stock"
-                      value={newProduct.stock}
-                      onChange={(e) =>
-                        setNewProduct({ ...newProduct, stock: e.target.value })
-                      }
-                    />
-                    <input
-                      className="form-input"
-                      placeholder="Categories (comma-sep.)"
-                      value={newProduct.categories}
-                      onChange={(e) =>
-                        setNewProduct({
-                          ...newProduct,
-                          categories: e.target.value,
-                        })
-                      }
-                    />
+                    <label className="admin-field span-2">
+                      <span>Product title (required)</span>
+                      <input
+                        className="form-input"
+                        value={newProduct.title}
+                        onChange={(e) =>
+                          setNewProduct({ ...newProduct, title: e.target.value })
+                        }
+                      />
+                    </label>
+                    <label className="admin-field span-2">
+                      <span>Description</span>
+                      <textarea
+                        className="form-input"
+                        rows={4}
+                        value={newProduct.description}
+                        onChange={(e) =>
+                          setNewProduct({
+                            ...newProduct,
+                            description: e.target.value,
+                          })
+                        }
+                      />
+                    </label>
+                    <label className="admin-field">
+                      <span>Price (₹, required)</span>
+                      <input
+                        className="form-input"
+                        type="number"
+                        value={newProduct.price}
+                        onChange={(e) =>
+                          setNewProduct({ ...newProduct, price: e.target.value })
+                        }
+                      />
+                    </label>
+                    <label className="admin-field">
+                      <span>Previous price (₹)</span>
+                      <input
+                        className="form-input"
+                        type="number"
+                        value={newProduct.oldPrice}
+                        onChange={(e) =>
+                          setNewProduct({
+                            ...newProduct,
+                            oldPrice: e.target.value,
+                          })
+                        }
+                      />
+                    </label>
+                    <label className="admin-field">
+                      <span>Stock quantity</span>
+                      <input
+                        className="form-input"
+                        type="number"
+                        value={newProduct.stock}
+                        onChange={(e) =>
+                          setNewProduct({ ...newProduct, stock: e.target.value })
+                        }
+                      />
+                    </label>
+                    <label className="admin-field">
+                      <span>Categories</span>
+                      <input
+                        className="form-input"
+                        placeholder="Chandeliers, Pendant lights"
+                        value={newProduct.categories}
+                        onChange={(e) =>
+                          setNewProduct({
+                            ...newProduct,
+                            categories: e.target.value,
+                          })
+                        }
+                      />
+                    </label>
                   </div>
+                </div>
+
+                <div className="form-section">
+                  <h3>Product photos</h3>
+                  <p className="form-hint">Paste image URLs. Use portrait photos at 1500 × 2000 px in WebP or JPG. The main photo appears first in the store.</p>
+                  <div className="form-grid">
+                    {["img", "img2", "img3", "img4"].map((key, i) => (
+                      <label key={key} className="admin-field">
+                        <span>{productPhotoLabels[i]}</span>
+                        <input
+                          className="form-input"
+                          placeholder="https://…"
+                          value={newProduct[key]}
+                          onChange={(e) =>
+                            setNewProduct({
+                              ...newProduct,
+                              [key]: e.target.value,
+                            })
+                          }
+                        />
+                      </label>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="form-section">
+                  <h3>Sizes</h3>
+                  {sizeRows.map((row, i) => (
+                    <div key={i} className="size-row">
+                      <label className="admin-field">
+                        <span>Size name</span>
+                        <input
+                          className="form-input"
+                          placeholder="Small"
+                          value={row.name}
+                          onChange={(e) => {
+                            const u = [...sizeRows];
+                            u[i].name = e.target.value;
+                            setSizeRows(u);
+                          }}
+                        />
+                      </label>
+                      <label className="admin-field">
+                        <span>Size price (₹)</span>
+                        <input
+                          className="form-input"
+                          type="number"
+                          value={row.price}
+                          onChange={(e) => {
+                            const u = [...sizeRows];
+                            u[i].price = e.target.value;
+                            setSizeRows(u);
+                          }}
+                        />
+                      </label>
+                      <label className="admin-field">
+                        <span>Size stock (optional)</span>
+                        <input
+                          className="form-input"
+                          type="number"
+                          min="0"
+                          value={row.stock}
+                          onChange={(e) => {
+                            const u = [...sizeRows];
+                            u[i].stock = e.target.value;
+                            setSizeRows(u);
+                          }}
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        className="btn-danger icon-btn"
+                        aria-label={"Remove size " + (i + 1)}
+                        onClick={() =>
+                          setSizeRows(sizeRows.filter((_, j) => j !== i))
+                        }
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  ))}
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    onClick={() =>
+                      setSizeRows([
+                        ...sizeRows,
+                        { name: "", price: "", stock: "" },
+                      ])
+                    }
+                  >
+                    + Add Size
+                  </button>
                 </div>
 
                 <MetaFields value={newProduct} onChange={setNewProduct} fallback={newProduct} />
@@ -1683,12 +1814,14 @@ const AdminPanel = () => {
                       {newProductRecommendations.length}/8 selected
                     </span>
                   </div>
-                  <input
-                    className="recommendation-search"
-                    placeholder="Search products to recommend..."
-                    value={addRecommendationSearch}
-                    onChange={(e) => setAddRecommendationSearch(e.target.value)}
-                  />
+                  <label className="admin-field admin-field-search">
+                    <span>Search products to recommend</span>
+                    <input
+                      className="recommendation-search"
+                      value={addRecommendationSearch}
+                      onChange={(e) => setAddRecommendationSearch(e.target.value)}
+                    />
+                  </label>
                   <div className="recommendation-picker">
                     {products
                       .filter((item) =>
@@ -1739,89 +1872,7 @@ const AdminPanel = () => {
                 </div>
 
                 <div className="form-section">
-                  <h3>Images (paste URLs)</h3>
-                  <div className="form-grid">
-                    {["img", "img2", "img3", "img4"].map((key, i) => (
-                      <input
-                        key={key}
-                        className="form-input"
-                        placeholder={`Image ${i + 1} URL`}
-                        value={newProduct[key]}
-                        onChange={(e) =>
-                          setNewProduct({
-                            ...newProduct,
-                            [key]: e.target.value,
-                          })
-                        }
-                      />
-                    ))}
-                  </div>
-                </div>
-
-                <div className="form-section">
-                  <h3>Sizes</h3>
-                  {sizeRows.map((row, i) => (
-                    <div key={i} className="size-row">
-                      <input
-                        className="form-input"
-                        placeholder="Size name (e.g. Small)"
-                        value={row.name}
-                        onChange={(e) => {
-                          const u = [...sizeRows];
-                          u[i].name = e.target.value;
-                          setSizeRows(u);
-                        }}
-                      />
-                      <input
-                        className="form-input"
-                        type="number"
-                        placeholder="Price (₹)"
-                        value={row.price}
-                        onChange={(e) => {
-                          const u = [...sizeRows];
-                          u[i].price = e.target.value;
-                          setSizeRows(u);
-                        }}
-                      />
-                      <input
-                        className="form-input"
-                        type="number"
-                        min="0"
-                        placeholder="Stock (optional)"
-                        value={row.stock}
-                        onChange={(e) => {
-                          const u = [...sizeRows];
-                          u[i].stock = e.target.value;
-                          setSizeRows(u);
-                        }}
-                      />
-                      <button
-                        type="button"
-                        className="btn-danger icon-btn"
-                        onClick={() =>
-                          setSizeRows(sizeRows.filter((_, j) => j !== i))
-                        }
-                      >
-                        ✕
-                      </button>
-                    </div>
-                  ))}
-                  <button
-                    type="button"
-                    className="btn-secondary"
-                    onClick={() =>
-                      setSizeRows([
-                        ...sizeRows,
-                        { name: "", price: "", stock: "" },
-                      ])
-                    }
-                  >
-                    + Add Size
-                  </button>
-                </div>
-
-                <div className="form-section">
-                  <h3>Flags</h3>
+                  <h3>Product labels</h3>
                   <div className="checkbox-row">
                     {[
                       ["isNew", "New Arrival"],

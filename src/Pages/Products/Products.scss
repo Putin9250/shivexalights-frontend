@@ -247,12 +247,48 @@ $transition: 0.25s ease;
     gap: 1.5rem;
 
     @media (max-width: 1024px) {
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
     @media (max-width: 768px) {
-      grid-template-columns: repeat(2, 1fr);
-      gap: 1rem;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+
+      > .link {
+        display: flex;
+        min-width: 0;
+      }
+
+      .cards {
+        width: 100%;
+        min-width: 0;
+        gap: 8px;
+        border-radius: 14px;
+        padding-bottom: 12px;
+
+        .card-title, .product-description {
+          margin-inline: 10px;
+          overflow-wrap: anywhere;
+        }
+
+        .prices {
+          margin: auto 10px 0;
+          padding-top: 4px;
+          flex-wrap: wrap;
+          gap: 2px 6px;
+
+          .old-price { font-size: 0.75rem; }
+          :is(del, strong) { overflow-wrap: anywhere; }
+        }
+      }
+
+      @media (hover: none) {
+        .cards:hover, .cards .image:hover img { transform: none; }
+      }
     }
+  }
+
+  @media (max-width: 768px) {
+    .products-header, .active-filters { margin-bottom: 1rem; }
   }
 
   .load-more {

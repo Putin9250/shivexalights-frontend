@@ -11,6 +11,7 @@ const formatBrandName = (value) => String(value || "Shivexa Lighting Team")
 const Blog = () => {
   const { data: blogs, loading, error } = useFetch("/blogs");
 
+  const [draftQuery, setDraftQuery] = useState("");
   const [query, setQuery] = useState("");
   const displayBlogs = Array.isArray(blogs) ? blogs : [];
   const filteredBlogs = useMemo(() => {
@@ -28,6 +29,25 @@ const Blog = () => {
         <span className="eyebrow">Shivexa Lighting Editorial</span>
         <h1>Illumination Insights & Stories</h1>
         <p>Discover expert guidance, interior styling tips, and the latest trends in luxury lighting.</p>
+        {!loading && !error && displayBlogs.length > 0 && (
+          <form className="blog-search" role="search" aria-label="Blog search" onSubmit={event => {
+            event.preventDefault();
+            setQuery(draftQuery.trim());
+          }}>
+            <input
+              type="search"
+              aria-label="Search articles"
+              placeholder="Search articles"
+              value={draftQuery}
+              onChange={event => {
+                const value = event.target.value;
+                setDraftQuery(value);
+                if (!value) setQuery("");
+              }}
+            />
+            <button type="submit">Search</button>
+          </form>
+        )}
       </div>
 
       <div className="blog-container">
@@ -35,13 +55,6 @@ const Blog = () => {
         {error && <div className="blog-error">Unable to load stories.</div>}
 
         {!loading && !error && !displayBlogs.length && <p>No articles published yet.</p>}
-        {!loading && !error && displayBlogs.length > 0 && <form className="blog-search" role="search" onSubmit={event => event.preventDefault()}>
-          <label htmlFor="blog-search-input">Search articles</label>
-          <div><input id="blog-search-input" type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search topics, titles or tags" />
-            {query && <button type="button" onClick={() => setQuery("")}>Clear</button>}
-          </div>
-          <span aria-live="polite">{filteredBlogs.length} {filteredBlogs.length === 1 ? "article" : "articles"}</span>
-        </form>}
         {!loading && !error && displayBlogs.length > 0 && !filteredBlogs.length && <p className="blog-no-results">No articles match “{query}”. Try another search.</p>}
         <div className="blog-grid">
           {filteredBlogs.map((article) => (
@@ -66,7 +79,7 @@ const Blog = () => {
                 <h2>{article.title}</h2></Link>
                 <p>{article.excerpt}</p>
                 <Link to={`/blog/${article.slug || article._id}`} className="read-more">
-                  Read Article →
+                  Read Article
                 </Link>
               </div>
             </article>

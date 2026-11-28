@@ -16,7 +16,7 @@
     .brand-name { font-size: 1.05rem; }
   }
 
-  .sidebar-nav { overflow-y: auto; gap: 16px; }
+  .sidebar-nav { min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior-y: contain; gap: 16px; }
   .admin-nav-group p {
     color: #bac3be;
     font-size: .7rem;
@@ -212,12 +212,13 @@
 
 .admin-dashboard {
   --admin-header-height: 64px;
-  --admin-line: #d9e1eb;
+  --admin-line: #cbd3de;
+  --admin-control-line: #798697;
   --admin-muted: #475569;
   --workspace-accent: #17468c;
   --workspace-ink: #17253a;
   display: block;
-  background: #f1f5fa;
+  background: #edf1f5;
 
   .admin-sidebar {
     top: var(--admin-header-height);
@@ -236,17 +237,39 @@
   }
   .admin-top-logo { width: 32px; height: 32px; object-fit: contain; }
   .admin-top-brand { font-weight: 650; white-space: nowrap; }
-  .nav-item.active { background: #29466e; color: #eff6ff; }
+  .admin-nav-group p { color: #c2ccda; font-size: .75rem; }
+  .nav-item { color: #e3ebf5; min-height: 44px; }
+  .nav-item.active { background: #304f7a; color: #fff; box-shadow: inset 3px 0 #acd0ff; }
+  .admin-sidebar :focus-visible, .admin-topbar :focus-visible { outline: 2px solid #acd0ff; outline-offset: 2px; }
   .admin-title { min-width: 0; }
   .admin-main { min-height: calc(100vh - var(--admin-header-height)); }
-  .admin-content { max-width: none; }
-  .admin-tab-intro p { margin: 0; color: var(--admin-muted); }
+  .admin-content { max-width: 1480px; }
+  .admin-tab-intro p { margin: 0; color: var(--admin-muted); line-height: 1.55; }
   .admin-tab-intro h3 { display: none; }
 
   .btn-primary { background: #17468c; color: white; }
   .btn-primary:hover:not(:disabled) { background: #12386f; color: white; }
   .btn-secondary { background: white; border-color: var(--admin-line); color: #263c5a; }
-  .form-input, .section-controls .search-input { background: white; }
+  .admin-main :is(input:not([type="checkbox"], [type="radio"], [type="file"]), select, textarea) {
+    background: #fff;
+    color: var(--workspace-ink);
+    border-color: var(--admin-control-line);
+    font-size: max(1rem, 16px);
+    line-height: 1.45;
+
+    &::placeholder { color: #566476; opacity: 1; }
+  }
+  .admin-main :is(input, select, textarea, button, a):focus-visible,
+  .admin-main .import-file-button:focus-within {
+    outline: 2px solid #17468c;
+    outline-offset: 2px;
+  }
+  .admin-main :is(input[type="checkbox"], input[type="radio"]) { accent-color: var(--workspace-accent); }
+  .admin-main :is(.form-hint, .admin-settings-card p, .admin-meta-fields small) {
+    color: var(--admin-muted);
+    font-size: .9rem;
+    line-height: 1.55;
+  }
   .section-controls, .admin-form .form-section, .product-import-panel,
   .order-detail-header, .product-detail-header, .product-preview-panel,
   .detail-card, .admin-settings-card, .newsletter-table-card {
@@ -262,11 +285,34 @@
   .dashboard-view .stat-card, .analytics-grid .analytics-card { border: 0; border-radius: 0; }
   .dashboard-view .stat-card:hover { background: #edf4ff; }
   .admin-form, .product-import-panel, .product-detail-view, .order-detail-view { max-width: none; }
-  .admin-form .form-section { margin-bottom: 0; }
-  .admin-form .form-section + .form-section { border-top: 0; }
+  .admin-form .form-section { margin-bottom: 16px; padding: clamp(16px, 2.4vw, 28px); }
+  .admin-form .form-section h3 { margin-block: 0 16px; font-size: 1.18rem; }
+  .admin-form .form-grid { gap: 14px 18px; }
+  .product-add-form { max-width: 1100px; }
+  .admin-field {
+    display: grid;
+    align-content: start;
+    gap: 6px;
+    min-width: 0;
+    color: var(--workspace-ink);
+    font-size: .94rem;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+  .admin-field :is(input, textarea) { font-weight: 400; }
+  .admin-form .size-row { align-items: end; }
+  .admin-form .size-row .admin-field { flex: 1; }
+  .admin-main .recommendation-option {
+    border-color: var(--admin-control-line);
+    color: var(--workspace-ink);
+    font-size: .93rem;
+
+    span { white-space: normal; overflow-wrap: anywhere; }
+    &.selected { border-color: var(--workspace-accent); background: #eaf2ff; }
+  }
   .admin-form .form-section h3, .detail-card h4, .admin-settings-card h3 { font-family: Inter, sans-serif; }
   .product-preview-panel { top: calc(var(--admin-header-height) + 12px); }
-  .admin-settings { grid-template-columns: minmax(0, 1fr); gap: 1px; }
+  .admin-settings { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .admin-settings-card { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
   .admin-settings-card > h3, .admin-settings-card > p, .admin-settings-card > .admin-meta-fields { grid-column: 1 / -1; }
   .admin-settings-card.admin-settings-save { display: flex; flex-wrap: wrap; align-items: end; }
@@ -287,7 +333,7 @@
   .admin-list-heading, .orders-grid .order-card, .products-grid .product-card-admin {
     display: grid; gap: 14px; align-items: center; padding: 12px 16px;
   }
-  .admin-list-heading { background: #eaf0f8; color: #334c6e; font-size: .78rem; font-weight: 700; }
+  .admin-list-heading { background: #e6edf6; color: #253c5b; font-size: .87rem; font-weight: 700; }
   .orders-grid .order-card, .products-grid .product-card-admin, .blogs-list .blog-row,
   .testimonials-layout .testimonials-list-panel .testimonial-admin-card {
     border: 0; border-bottom: 1px solid var(--admin-line); border-radius: 0;
@@ -398,4 +444,32 @@
   .rank-panel meter { grid-column: 1/-1; width: 100%; height: 8px; }
   meter::-webkit-meter-optimum-value { background: #467c83; }
   @media(max-width:720px) { .rank-grid { grid-template-columns: 1fr; } .metric-switch button { padding: 6px; } }
+}
+
+@media (max-width: 680px) {
+  .admin-dashboard .admin-form .size-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+
+    .admin-field:first-child { grid-column: 1 / -1; }
+    .btn-danger { justify-self: start; }
+  }
+}
+
+@media (max-width: 520px) {
+  .admin-dashboard .admin-form .form-grid { grid-template-columns: minmax(0, 1fr); }
+  .admin-dashboard .admin-form .form-grid .span-2 { grid-column: 1; }
+}
+
+@media (min-width: 801px) {
+  .admin-dashboard {
+    .sidebar-nav {
+      gap: 8px;
+      padding-block: 10px;
+      scrollbar-width: none;
+      &::-webkit-scrollbar { display: none; }
+    }
+
+    .sidebar-footer { padding-block: 8px; }
+  }
 }

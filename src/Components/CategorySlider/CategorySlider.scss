@@ -10,7 +10,7 @@ $transition: all 0.3s ease;
 
 .category-slider-premium {
   background: $bg-warm;
-  padding: 5rem 0 0rem 0;
+  padding: clamp(2.5rem, 4vw, 4rem) 0 0;
   font-family: 'Roboto','Inter', sans-serif;
 
   .category-container {

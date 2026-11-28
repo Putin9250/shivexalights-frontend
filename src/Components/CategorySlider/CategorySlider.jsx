@@ -163,7 +163,7 @@ const CategorySlider = ({ category, title, description, randomize = false }) => 
             <p>{description}</p>
           </div>
           <Link to={`/collection?categories=${encodeURIComponent(category)}`} className="view-all-link">
-            View all →
+            View all
           </Link>
         </div>
 

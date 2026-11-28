@@ -43,7 +43,6 @@ const RandomProducts = ({ count = 8, currentProductId, selectedProducts = EMPTY_
     <div className="random-products">
       <div className="rp-header">
         <h2>You may also like</h2>
-        <p>Discover similar items you might love</p>
       </div>
 
       <div className="rp-grid">

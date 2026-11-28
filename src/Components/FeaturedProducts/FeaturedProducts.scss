@@ -76,17 +76,6 @@ $transition: all 0.3s ease;
         font-weight: 500;
         border-bottom: 1.2px solid $gold;
         padding-bottom: 0.3rem;
-        transition: gap 0.2s;
-        svg {
-          font-size: 0.9rem;
-          transition: transform 0.2s;
-        }
-        &:hover {
-          gap: 0.9rem;
-          svg {
-            transform: translateX(3px);
-          }
-        }
       }
     }
   }

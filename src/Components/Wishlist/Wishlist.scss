@@ -1,16 +1,3 @@
-.wishlist-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background-color: rgba(0, 0, 0, 0.5);
-  backdrop-filter: blur(2px);
-  z-index: 1000;
-  display: flex;
-  justify-content: flex-end;
-}
-
 .wishlist-container {
   width: 450px;
   max-width: 90vw;
@@ -19,12 +6,6 @@
   display: flex;
   flex-direction: column;
   box-shadow: -5px 0 25px rgba(0, 0, 0, 0.1);
-  animation: slideIn 0.3s ease-out;
-
-  @keyframes slideIn {
-    from { transform: translateX(100%); }
-    to { transform: translateX(0); }
-  }
 
   .wishlist-header {
     display: flex;
@@ -212,11 +193,3 @@
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
   overflow: hidden; overflow-wrap: anywhere;
 }
-
-.wishlist-overlay { animation: drawerFadeOut .3s ease both; }
-.wishlist-overlay:has(.wishlist-container:not(.is-closing)) { animation: drawerFadeIn .24s ease both; }
-.wishlist-container { animation: none; transform: translateX(0); transition: transform .3s cubic-bezier(.4,0,.2,1); will-change: transform; }
-.wishlist-container.is-closing { transform: translateX(100%); }
-@keyframes drawerFadeIn { from { opacity: 0 } to { opacity: 1 } }
-@keyframes drawerFadeOut { to { opacity: 0 } }
-@media (prefers-reduced-motion: reduce) { .wishlist-container { transition-duration: .01ms; } }

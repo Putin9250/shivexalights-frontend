@@ -20,40 +20,18 @@ import { useSelector } from "react-redux";
 
 const Navbar = ({ settings } = {}) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [openCart, setOpenCart] = useState(false);
-  const [openCartClosing, setCartClosing] = useState(false);
-  const closeCart = () => {
-    if (!openCart || openCartClosing) return;
-    setCartClosing(true);
-    window.setTimeout(() => {
-      setOpenCart(false);
-      setCartClosing(false);
-    }, 300);
+  const [drawer, setDrawer] = useState(null);
+  const openDrawer = (name) => {
+    setIsMenuOpen(false);
+    setDrawer({ name, closing: false });
   };
-  const [openWishlist, setOpenWishlist] = useState(false);
-  const [openWishlistClosing, setWishlistClosing] = useState(false);
-  const closeWishlist = () => {
-    if (!openWishlist || openWishlistClosing) return;
-    setWishlistClosing(true);
-    window.setTimeout(() => {
-      setOpenWishlist(false);
-      setWishlistClosing(false);
-    }, 300);
-  };
-  const [openSearch, setOpenSearch] = useState(false);
-  const [openSearchClosing, setSearchClosing] = useState(false);
-  const closeSearch = () => {
-    if (!openSearch || openSearchClosing) return;
-    setSearchClosing(true);
-    window.setTimeout(() => {
-      setOpenSearch(false);
-      setSearchClosing(false);
-    }, 300);
+  const closeDrawer = () => {
+    setDrawer((current) => current && !current.closing ? { ...current, closing: true } : current);
   };
   const [shopDropdown, setShopDropdown] = useState(false);
   const [taglineVisible, setTaglineVisible] = useState(true);
 
-  const drawerOpen = isMenuOpen || openCart || openWishlist || openSearch;
+  const drawerOpen = isMenuOpen || Boolean(drawer);
   useLayoutEffect(() => {
     if (!drawerOpen) return;
     const body = document.body;
@@ -64,9 +42,7 @@ const Navbar = ({ settings } = {}) => {
     function close(event) {
       if (event.key !== "Escape") return;
       setIsMenuOpen(false);
-      closeCart();
-      closeWishlist();
-      closeSearch();
+      closeDrawer();
     }
     window.addEventListener("keydown", close);
     return () => {
@@ -91,10 +67,6 @@ const Navbar = ({ settings } = {}) => {
 
   const closeMobileMenu = () => setIsMenuOpen(false);
 
-  const handleSearchClick = () => {
-    if (isMenuOpen) setIsMenuOpen(false);
-    setOpenSearch(true);
-  };
 
   const shopCategories = [
     { name: "Chandeliers", path: "/collection?categories=chandelier" },
@@ -210,13 +182,13 @@ useEffect(() => {
           </nav>
 
           <div className="nav-actions">
-            <button className="icon-btn" onClick={handleSearchClick} aria-label="Search">
+            <button className="icon-btn" onClick={() => openDrawer("search")} aria-label="Search">
               <SearchIcon />
             </button>
 
             <button
               className="icon-btn hide-mobile"
-              onClick={() => setOpenWishlist(!openWishlist)}
+              onClick={() => openDrawer("wishlist")}
             >
               <FavoriteBorderOutlinedIcon />
               {wishlistProducts.length > 0 && <span className="wishlist-dot"></span>}
@@ -224,7 +196,7 @@ useEffect(() => {
 
             <button
               className="icon-btn cart-btn"
-              onClick={() => setOpenCart(!openCart)}
+              onClick={() => openDrawer("cart")}
             >
               <ShoppingCartOutlinedIcon />
               <span className="cart-badge">{cartCount}</span>
@@ -281,19 +253,13 @@ useEffect(() => {
             <h4>Account</h4>
             <button
               className="mobile-link-btn"
-              onClick={() => {
-                setOpenWishlist(true);
-                closeMobileMenu();
-              }}
+              onClick={() => openDrawer("wishlist")}
             >
               My Wishlist
             </button>
             <button
               className="mobile-link-btn"
-              onClick={() => {
-                setOpenCart(true);
-                closeMobileMenu();
-              }}
+              onClick={() => openDrawer("cart")}
             >
               My Cart
             </button>
@@ -301,9 +267,22 @@ useEffect(() => {
         </div>
       </div>
 
-      {(openCart || openCartClosing) && <Cart onClose={closeCart} closing={openCartClosing} />}
-      {(openWishlist || openWishlistClosing) && <Wishlist onClose={closeWishlist} closing={openWishlistClosing} />}
-      {(openSearch || openSearchClosing) && <Search onClose={closeSearch} closing={openSearchClosing} />}
+      {drawer && (
+        <div
+          key={drawer.name}
+          className={"store-drawer" + (drawer.closing ? " is-closing" : "")}
+          onClick={(event) => {
+            if (event.target === event.currentTarget) closeDrawer();
+          }}
+          onAnimationEnd={(event) => {
+            if (event.target === event.currentTarget && drawer.closing) setDrawer(null);
+          }}
+        >
+          {drawer.name === "cart" && <Cart onClose={closeDrawer} />}
+          {drawer.name === "wishlist" && <Wishlist onClose={closeDrawer} />}
+          {drawer.name === "search" && <Search onClose={closeDrawer} />}
+        </div>
+      )}
     </>
   );
 };

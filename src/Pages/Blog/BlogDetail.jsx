@@ -1,8 +1,7 @@
 import React, { useEffect } from "react";
-import Newsletter from '../../Components/Contact/Contact';
-import { useParams, useOutletContext, Link } from "react-router-dom";
+import { useParams, Link } from "react-router-dom";
 import useFetch from "../../Hooks/useFetch";
-import { FiArrowUpRight, FiImage } from "react-icons/fi";
+import { FiImage } from "react-icons/fi";
 import "./Blog.scss";
 
 const formatBrandName = (value) => String(value || "Shivexa Lighting Editorial")
@@ -12,7 +11,6 @@ const formatBrandName = (value) => String(value || "Shivexa Lighting Editorial")
 
 const BlogDetail = () => {
   const { id } = useParams();
-  const settings = useOutletContext();
 const { data: blog, loading, error } = useFetch(`/blogs/${id}`);
 
 useEffect(() => {
@@ -87,7 +85,6 @@ useEffect(() => {
   const latest = article.latestBlogs || [];
   const hasSidebar = products.length > 0 || latest.length > 0;
   return (
-    <>
     <div className="blog-detail-page">
       <div className={`detail-container ${hasSidebar ? "with-sidebar" : ""}`}>
         <article>
@@ -128,15 +125,13 @@ useEffect(() => {
                 <span className="journal-product-photo" aria-hidden="true"><FiImage />
                   {product.img && <img key={product.img} loading="lazy" alt="" src={product.img}
                     onError={event => { event.currentTarget.hidden = true; }} />}</span>
-                <span><strong>{product.title}</strong>{Number.isFinite(price) && <small>{prices.length ? "From " : ""}₹{price.toLocaleString("en-IN")}</small>}</span><FiArrowUpRight aria-hidden="true" />
+                <span><strong>{product.title}</strong>{Number.isFinite(price) && <small>{prices.length ? "From " : ""}₹{price.toLocaleString("en-IN")}</small>}</span>
               </Link>;
             })}
           </section>}
         </aside>}
       </div>
     </div>
-    {settings?.showNewsletter !== false && <Newsletter />}
-    </>
   );
 };
 

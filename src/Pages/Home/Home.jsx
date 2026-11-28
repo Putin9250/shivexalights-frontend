@@ -20,7 +20,6 @@ const Categories = lazy(() => import("../../Components/Categories/Categories"));
 const TrendingProducts = lazy(
   () => import("../../Components/TrandingProducts/TrendingProducts"),
 );
-const Contact = lazy(() => import("../../Components/Contact/Contact"));
 
 const Home = () => {
   const settings = useOutletContext();
@@ -53,7 +52,6 @@ const Home = () => {
           {settings?.showTestimonials !== false && <Testimonials />}
           <FAQ />
           <LocateUs settings={settings} />
-          {settings?.showNewsletter !== false && <Contact />}
       </LazySection>
     </div>
   );
