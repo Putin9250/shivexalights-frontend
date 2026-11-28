@@ -28,6 +28,7 @@ export default function AdminGate({ Dashboard }) {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [pending, setPending] = useState(false);
+  const [retryAt, setRetryAt] = useState(0);
   const [error, setError] = useState("");
   const submitting = useRef(false);
 
@@ -80,9 +81,19 @@ export default function AdminGate({ Dashboard }) {
     }, Math.max(0, session.expiresAt - Date.now()));
     return () => window.clearTimeout(timer);
   }, [session]);
+
+  useEffect(() => {
+    if (!retryAt) return;
+    const timer = window.setTimeout(() => {
+      setRetryAt(0);
+      setError("");
+    }, Math.max(0, retryAt - Date.now()));
+    return () => window.clearTimeout(timer);
+  }, [retryAt]);
+
   async function login(event) {
     event.preventDefault();
-    if (submitting.current) return;
+    if (submitting.current || retryAt > Date.now()) return;
     submitting.current = true;
     setPending(true);
     setError("");
@@ -93,7 +104,17 @@ export default function AdminGate({ Dashboard }) {
       window.sessionStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify(nextSession));
       setSession(nextSession);
     } catch (problem) {
-      setError(problem.response?.data?.error || "Could not sign in. Try again.");
+      const waitSeconds = Number(problem.response?.headers?.["retry-after"]);
+      if (problem.response?.status === 429 && Number.isFinite(waitSeconds) && waitSeconds > 0) {
+        const availableAt = Date.now() + Math.ceil(waitSeconds) * 1000;
+        setRetryAt(availableAt);
+        const time = new Date(availableAt).toLocaleTimeString(undefined, {
+          hour: "numeric", minute: "2-digit", second: "2-digit",
+        });
+        setError(`Too many sign-in attempts. Try again at ${time}.`);
+      } else {
+        setError(problem.response?.data?.error || "Could not sign in. Try again.");
+      }
     } finally {
       setPassword("");
       setShowPassword(false);
@@ -157,7 +178,7 @@ export default function AdminGate({ Dashboard }) {
               </div>
             </div>
             {error && <p className="login-error" role="alert">{error}</p>}
-            <button type="submit" className="login-btn" disabled={pending}>{pending ? "Signing in…" : "Sign in"}</button>
+            <button type="submit" className="login-btn" disabled={pending || Boolean(retryAt)}>{pending ? "Signing in…" : "Sign in"}</button>
           </form>
           <a className="login-store-link" href="/">View storefront</a>
         </div>
