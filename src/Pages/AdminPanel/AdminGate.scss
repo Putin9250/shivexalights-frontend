@@ -212,3 +212,12 @@
     .login-form-header { margin-bottom: 24px; }
   }
 }
+
+.admin-session-check {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  background: #f3eee5;
+  color: #24211d;
+  font: 600 1rem 'Inter', system-ui, sans-serif;
+}

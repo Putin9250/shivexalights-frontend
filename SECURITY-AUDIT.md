@@ -18,7 +18,7 @@ The review covered the React and Express source, frontend and backend production
 4. Confirm Razorpay captures payments automatically and that MongoDB supports transactions. Update both services in the same release and use `npm ci` for the backend. Validate with a Razorpay test-mode order before enabling or relying on online payments.
 5. Check the production admin sign-in, customer order history, COD, and online checkout after configuration. The user-facing flow for an online payment whose order save fails still requires manual reconciliation. A gateway webhook and reconciliation queue are not part of this change.
 
-The admin session is stored in process memory. Restarting the backend or refreshing the admin browser tab requires signing in again. Multiple backend replicas would require a shared session and rate-limit store.
+The admin session is stored in process memory. Refreshing the admin browser tab restores a valid session after server verification. Restarting the backend requires signing in again. Multiple backend replicas would require a shared session and rate-limit store.
 
 ### Generate the admin password hash in PowerShell
 
