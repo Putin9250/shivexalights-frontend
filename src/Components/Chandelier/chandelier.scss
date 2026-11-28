@@ -14,6 +14,8 @@ $ink-card:      #1c1916;         // card face
 $ink-hover:     #231f1a;         // card hover
 $cream:         #f4ede0;         // primary text on dark
 $muted:         #8c8070;         // secondary text
+$ease-out:      cubic-bezier(0.25, 0.46, 0.45, 0.94);
+$ease-spring:   cubic-bezier(0.34, 1.56, 0.64, 1);
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Section wrapper
@@ -116,37 +118,42 @@ $muted:         #8c8070;         // secondary text
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Product layout
+// Carousel shell
 // ─────────────────────────────────────────────────────────────────────────────
-.ch-products {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 18px;
-  padding: 0;
-  margin: 0;
-  list-style: none;
+.ch-carousel {
+  position: relative;
+  touch-action: pan-y;
 
-  > li { display: flex; min-width: 0; }
-
-  @media (max-width: 1000px) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-
-  @media (max-width: 767px) {
-    grid-template-columns: none;
-    grid-auto-flow: column;
-    grid-auto-columns: calc((100% - 12px) / 2);
-    gap: 12px;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    scrollbar-color: #8a713f #211b14;
-    scrollbar-width: thin;
-    padding-bottom: 8px;
-
-    > li { scroll-snap-align: start; }
+  // Reveal arrows on hover (desktop)
+  &:is(:hover, :focus-within) .ch-arrow {
+    opacity: 1;
+    pointer-events: auto;
   }
 }
 
-.ch-card {
+.ch-track-wrap {
   width: 100%;
+  overflow: hidden;
+  overflow: clip;
+}
+
+.ch-track {
+  --ch-gap: 20px;
+  --ch-slot: calc((100% + var(--ch-gap)) / var(--ch-columns));
+  display: flex;
+  width: 100%;
+  gap: var(--ch-gap);
+  transform: translateX(calc(-1 * var(--ch-first) * var(--ch-slot)));
+  transition: transform 0.55s $ease-out;
+  will-change: transform;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Card
+// ─────────────────────────────────────────────────────────────────────────────
+.ch-card {
+  box-sizing: border-box;
+  flex: 0 0 calc(var(--ch-slot) - var(--ch-gap));
   min-width: 0;
   text-decoration: none;
   display: flex;
@@ -157,15 +164,21 @@ $muted:         #8c8070;         // secondary text
   transition:
     border-color 0.35s ease,
     background   0.35s ease,
-    box-shadow   0.35s ease;
+    box-shadow   0.35s ease,
+    transform    0.3s  $ease-out;
 
-  &:hover {
+  &:focus-visible { outline: 2px solid $gold-light; outline-offset: -2px; }
+
+  &:is(:hover, :focus-visible) {
     border-color: rgba($gold, 0.38);
     background: $ink-hover;
     box-shadow: 0 12px 48px rgba(0, 0, 0, 0.55);
-  }
+    transform: translateY(-3px);
 
-  &:focus-visible { outline: 2px solid $gold-light; outline-offset: -2px; }
+    .ch-card__img-wrap img { transform: scale(1.07); }
+    .ch-card__overlay       { opacity: 1; }
+    .ch-card__cta           { letter-spacing: 4px; }
+  }
 }
 
 // --- Image zone ---
@@ -183,6 +196,7 @@ $muted:         #8c8070;         // secondary text
     height: 100%;
     object-fit: cover;
     display: block;
+    transition: transform 0.75s $ease-out;
   }
 }
 
@@ -199,6 +213,34 @@ $muted:         #8c8070;         // secondary text
 
 .ch-card__img-wrap:not(:has(img:not([hidden]))) .ch-card__image-placeholder { display: grid; }
 
+.ch-card__overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba($ink, 0.52);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.38s ease;
+}
+
+.ch-card__cta {
+  font-family: 'Josefin Sans', sans-serif;
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: $gold;
+  border: 1px solid rgba($gold, 0.55);
+  padding: 11px 22px;
+  transition: letter-spacing 0.3s $ease-out, background 0.25s, border-color 0.25s;
+
+  &:hover {
+    background: rgba($gold, 0.08);
+    border-color: $gold;
+  }
+}
+
 // --- Text body ---
 .ch-card__body {
   padding: 16px 16px 20px;
@@ -207,7 +249,6 @@ $muted:         #8c8070;         // secondary text
   gap: 4px;
   border-top: 1px solid $gold-dim;
   flex: 1;
-  min-width: 0;
 }
 
 .ch-card__tag {
@@ -235,8 +276,7 @@ $muted:         #8c8070;         // secondary text
   align-items: baseline;
   flex-wrap: wrap;
   gap: 5px 10px;
-  margin-top: auto;
-  padding-top: 6px;
+  margin-top: 6px;
 }
 
 .ch-card__price {
@@ -255,23 +295,99 @@ $muted:         #8c8070;         // secondary text
   text-decoration-color: rgba($muted, 0.5);
 }
 
-.ch-swipe-hint { display: none; }
+// ─────────────────────────────────────────────────────────────────────────────
+// Navigation arrows  (abs-positioned → never affect card layout math)
+// ─────────────────────────────────────────────────────────────────────────────
+.ch-arrow {
+  position: absolute;
+  top: 38%;             // vertically centred in the image zone
+  transform: translateY(-50%);
+  z-index: 3;
+  width: 42px;
+  height: 42px;
+  border: 1px solid rgba($gold, 0.28);
+  background: rgba($ink, 0.75);
+  color: rgba($gold, 0.85);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  opacity: 0;           // hidden by default; .ch-carousel:hover shows them
+  pointer-events: none;
+  transition: opacity 0.3s ease, background 0.3s, border-color 0.3s, color 0.3s;
 
+  svg { width: 18px; height: 18px; }
+
+  &--prev { left: 10px; }
+  &--next { right: 10px; }
+
+  &:hover {
+    background: $gold;
+    border-color: $gold;
+    color: $ink;
+  }
+
+  // Always visible on touch / small screens
+  @media (max-width: 860px) {
+    opacity: 1 !important;
+    pointer-events: auto !important;
+    width: 36px;
+    height: 36px;
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Dot indicators  (thin lines, not circles)
+// ─────────────────────────────────────────────────────────────────────────────
+.ch-dots {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  margin-top: 38px;
+}
+
+.ch-dot {
+  height: 20px;
+  width: 28px;
+  padding: 0;
+  border: none;
+  background: linear-gradient(rgba($gold, 0.22), rgba($gold, 0.22)) center / 100% 1px no-repeat;
+  cursor: pointer;
+  transition: width 0.38s $ease-spring, background 0.3s;
+
+  &.active {
+    width: 52px;
+    background-image: linear-gradient($gold, $gold);
+  }
+
+  &:hover:not(.active) {
+    background-image: linear-gradient(rgba($gold, 0.45), rgba($gold, 0.45));
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Responsive tweaks
+// ─────────────────────────────────────────────────────────────────────────────
+@media (max-width: 768px) {
+  .ch-gold-rule { margin-bottom: 40px; }
+  .ch-header    { margin-bottom: 36px; }
+}
 .ch-footer {
-  margin-top: 26px;
+  margin-top: 2rem;
   text-align: center;
 
   a {
-    color: $gold-light;
-    font: 500 .8rem "Josefin Sans", sans-serif;
-    letter-spacing: .14em;
+    color: $gold;
+    text-decoration: none;
+    font: 12px "Josefin Sans", sans-serif;
+    letter-spacing: 3px;
     text-transform: uppercase;
   }
 }
 
-@media (max-width: 767px) {
-  .ch-gold-rule { margin-bottom: 40px; }
-  .ch-header { margin-bottom: 28px; }
-  .ch-card__body { padding: 12px; }
-  .ch-swipe-hint { display: block; color: $cream; text-align: center; font: .8rem Inter, sans-serif; }
+@media (prefers-reduced-motion: reduce) {
+  .ch-track, .ch-card, .ch-card__img-wrap img { transition: none; }
 }

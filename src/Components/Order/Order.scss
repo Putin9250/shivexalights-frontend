@@ -50,3 +50,13 @@
   color:#63594e; font: .88rem/1.45 system-ui,sans-serif;
   a { display:inline-flex; align-items:center; min-height:40px; font-weight:600; color:#674922; }
 }
+
+.purchase-history .purchase-confirmation {
+  margin: 0 0 18px;
+  padding: 12px 16px;
+  border: 1px solid #a8c6ac;
+  border-radius: 6px;
+  background: #eef7ee;
+  color: #285235;
+  line-height: 1.5;
+}

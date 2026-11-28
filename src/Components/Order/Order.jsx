@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { useUser, SignInButton } from "@clerk/clerk-react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { FiPackage, FiMessageCircle } from "react-icons/fi";
 import { API_URL, API_UPLOAD_URL } from "../../config/api";
 import "./Order.scss";
@@ -39,6 +39,7 @@ function OrderReceipt({ order }) {
 }
 
 export default function Orders() {
+  const checkoutComplete = useLocation().state?.checkoutComplete;
   const { user, isSignedIn, isLoaded } = useUser();
   const userId = isSignedIn && user?.id;
   const [result, setResult] = useState(null);
@@ -54,6 +55,9 @@ export default function Orders() {
 
   const pending = !isLoaded || (isSignedIn && result?.userId !== userId);
   return <main className="purchase-history"><header className="purchase-heading"><h1>My orders</h1></header>
+    {checkoutComplete && <p className="purchase-confirmation" role="status">
+      {checkoutComplete === "online" ? "Payment received. Your order has been placed." : "Your order has been placed. Pay when it arrives."}
+    </p>}
     {pending ? <p role="status">Loading your orders…</p> : !isSignedIn || result?.error || !result?.orders?.length ?
       <section className="purchase-state"><FiPackage aria-hidden="true" /><div>
         <h2>{!isSignedIn ? "Sign in to view your orders" : result?.error ? "Your orders couldn’t be loaded" : "No orders yet"}</h2>

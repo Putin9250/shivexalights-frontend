@@ -3,6 +3,8 @@ import "./Product.scss";
 import { applyPageMeta } from "../../Components/SEO/SEO";
 import { Link, useLocation, useParams } from "react-router-dom";
 import useFetch from "../../Hooks/useFetch";
+import Alert from "@mui/material/Alert";
+import Snackbar from "@mui/material/Snackbar";
 import FavoriteBorderIcon from "@mui/icons-material/FavoriteBorder";
 import { useDispatch, useSelector } from "react-redux";
 import { addToCart } from "../../redux/cartReducer";
@@ -76,6 +78,7 @@ const Product = () => {
   const [selectedImg, setSelectedImg] = useState(0);
   const [photoViewerOpen, setPhotoViewerOpen] = useState(false);
   const [quantity, setQuantity] = useState(1);
+  const [notice, setNotice] = useState(null);
   const [selectedSize, setSelectedSize] = useState(null);
 
   const { data, loading, error } = useFetch(`/products/${id}`);
@@ -170,8 +173,12 @@ const Product = () => {
         console.log("Share cancelled");
       }
     } else {
-      navigator.clipboard.writeText(url);
-      alert("Product link copied to clipboard");
+      try {
+        await navigator.clipboard.writeText(url);
+        setNotice({ severity: "success", message: "Product link copied." });
+      } catch {
+        setNotice({ severity: "error", message: "Couldn’t copy the link. You can copy it from your address bar." });
+      }
     }
   };
 
@@ -190,11 +197,11 @@ const Product = () => {
 
   const handleAddToCart = () => {
     if (isOutOfStock) {
-      alert("Sorry, this product is out of stock.");
+      setNotice({ severity: "warning", message: "This product is out of stock." });
       return;
     }
     if (hasSizes && !selectedSize) {
-      alert("Please select a size");
+      setNotice({ severity: "info", message: "Select a size before adding the product to your cart." });
       return;
     }
     dispatch(
@@ -377,6 +384,10 @@ const Product = () => {
           onClose={() => setPhotoViewerOpen(false)}
         />
       )}
+      {notice && <Snackbar open autoHideDuration={5000} anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
+        onClose={(_, reason) => { if (reason !== "clickaway") setNotice(null); }}>
+        <Alert variant="filled" severity={notice.severity} onClose={() => setNotice(null)}>{notice.message}</Alert>
+      </Snackbar>}
       <RelatedProductArticles productId={product._id} />
       <RandomProducts count={8} currentProductId={product._id} selectedProducts={product.recommendedProducts} />
     </>

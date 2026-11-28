@@ -1,289 +1,283 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { useSelector, useDispatch } from "react-redux";
 import { Link, useNavigate } from "react-router-dom";
-import { useUser } from "@clerk/clerk-react";
+import { useClerk, useUser } from "@clerk/clerk-react";
+import { FiCreditCard, FiPackage, FiTruck } from "react-icons/fi";
 import axios from "axios";
-import { API_URL } from "../../config/api";
-import { resetCart } from "../../redux/cartReducer";
+import { API_URL, API_UPLOAD_URL } from "../../config/api";
+import { getCartLineKey, removePurchasedItems } from "../../redux/cartReducer";
 import "./Checkout.scss";
-import { useClerk } from "@clerk/clerk-react";
 
-const Checkout = () => {
+const money = new Intl.NumberFormat("en-IN", {
+  style: "currency", currency: "INR", maximumFractionDigits: 2, minimumFractionDigits: 0,
+});
+
+const fields = [
+  { name: "name", label: "Full name", autoComplete: "name" },
+  { name: "phoneNumber", label: "Phone number (10 digits)", type: "tel", autoComplete: "tel-national", inputMode: "numeric", digits: 10, pattern: "[0-9]{10}", title: "Enter a 10-digit phone number" },
+  { name: "email", label: "Email address", type: "email", autoComplete: "email", wide: true },
+  { name: "addressLine1", label: "Flat, house or building number and street", autoComplete: "shipping address-line1", wide: true },
+  { name: "addressLine2", label: "Landmark (optional)", autoComplete: "shipping address-line2", optional: true, wide: true },
+  { name: "locality", label: "Area or locality", autoComplete: "shipping address-level3" },
+  { name: "city", label: "City", autoComplete: "shipping address-level2" },
+  { name: "pin", label: "PIN code (6 digits)", autoComplete: "shipping postal-code", inputMode: "numeric", digits: 6, pattern: "[0-9]{6}", title: "Enter a 6-digit PIN code" },
+];
+
+const paymentMethods = [
+  { id: "online", label: "Pay online", description: "Pay through Razorpay.", Icon: FiCreditCard },
+  { id: "cod", label: "Cash on delivery", description: "Pay when your order arrives.", Icon: FiTruck },
+];
+
+function CheckoutItem({ item, selected, disabled, onToggle }) {
+  const productId = item._id || item.documentId || item.id;
+  const image = typeof item.img === "string" ? item.img : item.img?.url && API_UPLOAD_URL + item.img.url;
+  return (
+    <li className="checkout-item" data-selected={selected}>
+      <label className="checkout-item-selection">
+        <input type="checkbox" checked={selected} disabled={disabled} onChange={onToggle}
+          aria-label={"Include " + item.title + (item.size ? ", size " + item.size : "") + " in this order"} />
+      </label>
+      <div className="checkout-photo">
+        <FiPackage aria-hidden="true" />
+        {image && <img src={image} alt="" loading="lazy" onError={(event) => { event.currentTarget.hidden = true; }} />}
+      </div>
+      <div className="checkout-item-details">
+        {productId ? <Link to={"/product/" + productId}>{item.title}</Link> : <strong>{item.title}</strong>}
+        <span>{[item.size, "Qty " + item.quantity, money.format(item.price) + " each"].filter(Boolean).join(" · ")}</span>
+      </div>
+      <strong className="checkout-line-total">{money.format(item.price * item.quantity)}</strong>
+    </li>
+  );
+}
+
+export default function Checkout() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { openSignIn } = useClerk();
-
-  const { user, isSignedIn } = useUser();
+  const { user, isSignedIn, isLoaded } = useUser();
   const cartProducts = useSelector((state) => state.cart.products);
+  const [excludedItems, setExcludedItems] = useState(() => new Set());
+  const selectedProducts = cartProducts.filter((item) => !excludedItems.has(getCartLineKey(item)));
+  const allSelected = selectedProducts.length === cartProducts.length;
+  const totalPrice = selectedProducts.reduce((total, item) => total + item.price * item.quantity, 0);
+  const itemCount = selectedProducts.reduce((total, item) => total + Number(item.quantity), 0);
 
-  const totalPrice = cartProducts.reduce(
-    (total, item) => total + item.price * item.quantity,
-    0,
-  );
+  const [draft, setDraft] = useState({});
+  const [method, setMethod] = useState("");
+  const [pending, setPending] = useState("");
+  const [error, setError] = useState("");
+  const [paymentReference, setPaymentReference] = useState("");
+  const activeAttempt = useRef(false);
 
-  const [formData, setFormData] = useState({
-    name: "",
-    email: "",
-    phoneNumber: "",
-    address: "",
-    pin: "",
-  });
+  const accountEmail = user?.primaryEmailAddress?.emailAddress || user?.emailAddresses?.[0]?.emailAddress || "";
+  const delivery = { name: user?.fullName || "", email: accountEmail, city: "New Delhi", ...draft };
 
-  const [loading, setLoading] = useState(false);
+  function toggleItem(key) {
+    setExcludedItems((current) => {
+      const next = new Set(current);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  }
 
-  const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
-  };
+  function finish() {
+    activeAttempt.current = false;
+    setPending("");
+  }
 
-  // 🌕 COMMON VALIDATION
-  const validateForm = () => {
-    const { name, email, phoneNumber, address, pin } = formData;
-
+  async function placeOrder(event) {
+    event.preventDefault();
+    if (activeAttempt.current || paymentReference || !isLoaded || !selectedProducts.length) return;
     if (!isSignedIn || !user) {
       openSignIn();
-      return false;
+      return;
     }
 
-    if (!name || !email || !phoneNumber || !address || !pin) {
-      alert("Fill all details");
-      return false;
+    const { name, email, phoneNumber, addressLine1, addressLine2, locality, city, pin } = delivery;
+    if (![name, email, phoneNumber, addressLine1, locality, city, pin].every((value) => value?.trim()) || !method) {
+      setError("Enter your delivery details and choose a payment method.");
+      return;
+    }
+    if (!/^[0-9]{10}$/.test(phoneNumber)) {
+      setError("Enter a 10-digit phone number.");
+      return;
+    }
+    if (!/^[0-9]{6}$/.test(pin)) {
+      setError("Enter a 6-digit PIN code.");
+      return;
     }
 
-    return true;
-  };
-
-  // 🌑 COD ORDER
-  const handleCOD = async () => {
-    if (!validateForm()) return;
-
-    setLoading(true);
-
-    const cleanProducts = cartProducts.map((item) => ({
+    const purchased = selectedProducts.map((item) => ({ key: getCartLineKey(item), quantity: Number(item.quantity) }));
+    const products = selectedProducts.map((item) => ({
       id: item.id,
-      documentId: item._id,
+      documentId: item._id || item.documentId,
       title: item.title,
       quantity: item.quantity,
       price: item.price,
       img: item.img,
       size: item.size || null,
     }));
-
-    const orderData = {
-      data: {
-        ...formData,
-        paymentId: "COD_" + Date.now(),
-        products: cleanProducts,
-        totalAmount: totalPrice,
-        orderStatus: "COD",
-
-        userId: user.id,
-        userEmail: user.emailAddresses[0]?.emailAddress,
-      },
+    const details = {
+      name: name.trim(),
+      email: email.trim(),
+      phoneNumber: phoneNumber.trim(),
+      address: [addressLine1, addressLine2, locality, city].map((value) => value?.trim()).filter(Boolean).join(", "),
+      pin: pin.trim(),
+      products,
+      totalAmount: totalPrice,
+      userId: user.id,
+      userEmail: accountEmail,
     };
 
-    try {
-      const res = await axios.post(
-        `${API_URL}/orders`,
-        orderData,
-      );
-
-      console.log("✅ COD Saved:", res.data);
-
-      dispatch(resetCart());
-      alert("🎉 Order Placed (Cash on Delivery)");
-      navigate("/order");
-    } catch (err) {
-      console.error("❌ COD Error:", err.response?.data || err.message);
-      alert(err.response?.data?.error || "Order could not be saved. Please review your cart and try again.");
+    async function saveOrder(paymentId, orderStatus) {
+      await axios.post(API_URL + "/orders", { data: { ...details, paymentId, orderStatus } });
+      navigate("/order", { replace: true, state: { checkoutComplete: method } });
+      dispatch(removePurchasedItems(purchased));
     }
 
-    setLoading(false);
-  };
-
-  // 🌒 ONLINE PAYMENT
-  const handlePayment = async () => {
-    if (!validateForm()) return;
-
-    setLoading(true);
+    activeAttempt.current = true;
+    setError("");
+    setPending(method === "cod" ? "Placing order…" : "Opening payment…");
 
     try {
-      const lineItems = cartProducts.map((item) => ({
-        documentId: item._id,
-        id: item.id,
-        title: item.title,
-        quantity: item.quantity,
-        size: item.size || null,
-      }));
-      await axios.post(`${API_URL}/orders/validate`, { products: lineItems });
+      if (method === "cod") {
+        await saveOrder("COD_" + Date.now(), "COD");
+        finish();
+        return;
+      }
+      if (typeof window.Razorpay !== "function" || !import.meta.env.VITE_RAZORPAY_KEY_ID) {
+        setError("Online payment is unavailable right now. Try again or choose cash on delivery.");
+        finish();
+        return;
+      }
 
-      const amountInPaise = totalPrice * 100;
+      await axios.post(API_URL + "/orders/validate", { products });
+      const { data: order } = await axios.post(API_URL + "/orders/create-razorpay-order", {
+        amount: Math.round(totalPrice * 100),
+      });
 
-      const { data: order } = await axios.post(
-        `${API_URL}/orders/create-razorpay-order`,
-        { amount: amountInPaise },
-      );
-
-      const options = {
+      let paymentReceived = false;
+      const razorpay = new window.Razorpay({
         key: import.meta.env.VITE_RAZORPAY_KEY_ID,
         amount: order.amount,
         currency: order.currency,
         name: "Shivexa Lighting",
         description: "Order Payment",
         order_id: order.id,
-        prefill: {
-          name: formData.name,
-          email: formData.email,
-          contact: formData.phoneNumber,
-        },
+        prefill: { name: details.name, email: details.email, contact: details.phoneNumber },
         theme: { color: "#080808" },
-
         handler: async (response) => {
-          const cleanProducts = cartProducts.map((item) => ({
-            id: item.id,
-            documentId: item._id,
-            title: item.title,
-            quantity: item.quantity,
-            price: item.price,
-            img: item.img, // keep raw image
-             size: item.size || null,
-          }));
-
-          const orderData = {
-            data: {
-              ...formData,
-              paymentId: response.razorpay_payment_id,
-              products: cleanProducts,
-              totalAmount: totalPrice,
-              orderStatus: "PAID",
-
-              userId: user.id,
-              userEmail: user.emailAddresses[0]?.emailAddress,
-            },
-          };
-
+          if (paymentReceived) return;
+          paymentReceived = true;
+          setPending("Saving order…");
           try {
-            const res = await axios.post(
-              `${API_URL}/orders`,
-              orderData,
-            );
-
-            console.log("✅ Paid Saved:", res.data);
-
-            dispatch(resetCart());
-            alert("🎉 Payment Successful!");
-            navigate("/order");
-          } catch (err) {
-            console.error("❌ Save Error:", err.response?.data || err.message);
-            alert(err.response?.data?.error || "Payment completed, but the order could not be saved. Please contact support.");
+            await saveOrder(response.razorpay_payment_id, "PAID");
+          } catch {
+            setPaymentReference(response.razorpay_payment_id || order.id);
+          } finally {
+            finish();
           }
-
-          setLoading(false);
         },
-
-        modal: {
-          ondismiss: () => setLoading(false),
-        },
-      };
-
-      const razor = new window.Razorpay(options);
-      razor.open();
-    } catch (error) {
-      console.error("Payment Error:", error);
-      alert(error.response?.data?.error || "Something went wrong. Please review your cart and try again.");
-      setLoading(false);
+        modal: { ondismiss: () => { if (!paymentReceived) finish(); } },
+      });
+      setPending("Awaiting payment…");
+      razorpay.open();
+    } catch (problem) {
+      setError(problem.response?.data?.error || "We couldn’t complete checkout. Review your cart and try again.");
+      finish();
     }
-  };
+  }
 
-  if (cartProducts.length === 0) {
+  if (!cartProducts.length) {
     return (
-      <div className="checkout-page empty">
-        <h2>Your cart is empty</h2>
-        <Link to="/" className="back-btn">
-          Go Shopping
-        </Link>
-      </div>
+      <main className="checkout-page checkout-empty">
+        <h1>Your cart is empty</h1>
+        <Link to="/collection" className="checkout-submit">Browse lighting</Link>
+      </main>
     );
   }
 
+  const action = !isLoaded ? "Loading account…" : !isSignedIn ? "Sign in to continue" :
+    method === "online" ? "Pay " + money.format(totalPrice) : "Place order";
+
   return (
-    <div className="checkout-page">
-      <div className="checkout-grid">
-        {/* LEFT */}
-        <div className="summary-section">
-          <h2>Order Summary</h2>
+    <main className="checkout-page">
+      <h1>Checkout</h1>
+      <form className="checkout-grid" onSubmit={placeOrder}>
+        <div className="checkout-details">
+          <fieldset className="checkout-card" disabled={Boolean(pending)}>
+            <legend>Delivery address</legend>
+            <p className="checkout-delivery-note">We deliver in New Delhi. For another location, <Link to="/contact">contact us</Link>.</p>
+            <div className="checkout-field-grid">
+              {fields.map(({ name, label, optional, wide, digits, type = "text", ...inputProps }) => (
+                <label className={wide ? "checkout-field-wide" : undefined} key={name}>
+                  <span>{label}</span>
+                  <input name={name} value={delivery[name] ?? ""} onChange={(event) => {
+                    const value = digits ? event.target.value.replace(/\D/g, "") : event.target.value;
+                    if (digits && value.length > digits) return;
+                    setDraft((current) => ({ ...current, [name]: value }));
+                    setError("");
+                  }} type={type} required={!optional} {...inputProps} />
+                </label>
+              ))}
+            </div>
+          </fieldset>
 
-          {cartProducts.map((item) => (
-            <Link
-              key={item.id}
-              to={`/product/${item._id || item.id}`}
-              style={{ textDecoration: "none", color: "inherit" }}
-            >
-              <div className="item">
-                <img src={item.img} alt={item.title} loading="lazy"/>
-                <div>
-                  <h4>{item.title}</h4>
-                  <p>
-                    {item.quantity} × ₹{item.price}{item.size ? ` · ${item.size}` : ""}
-                  </p>
-                </div>
-                <span>₹{item.price * item.quantity}</span>
-              </div>
-            </Link>
-          ))}
+          <fieldset className="checkout-card" disabled={Boolean(pending)}>
+            <legend>Payment method</legend>
+            <div className="checkout-payment-options">
+              {paymentMethods.map(({ id, label, description, Icon }) => (
+                <label className="checkout-payment-option" key={id}>
+                  <input type="radio" name="paymentMethod" value={id} checked={id === method} required onChange={() => {
+                    setMethod(id);
+                    setError("");
+                  }} />
+                  <Icon aria-hidden="true" />
+                  <span><strong>{label}</strong><small>{description}</small></span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        </div>
 
-          <div className="total">
-            <span>Total</span>
-            <span>₹{totalPrice}</span>
+        <section className="checkout-card checkout-summary" aria-labelledby="checkout-summary-title">
+          <div className="checkout-summary-heading">
+            <h2 id="checkout-summary-title">Order summary</h2>
+            <span>{itemCount} {itemCount === 1 ? "item" : "items"} selected</span>
           </div>
-        </div>
-
-        {/* RIGHT */}
-        <div className="form-section">
-          <h2>Delivery Details</h2>
-
-          <input
-            name="name"
-            placeholder="Full Name"
-            onChange={handleChange}
-            value={formData.name}
-          />
-          <input
-            name="email"
-            placeholder="Email"
-            onChange={handleChange}
-            value={formData.email}
-          />
-          <input
-            name="phoneNumber"
-            placeholder="Phone Number"
-            onChange={handleChange}
-            value={formData.phoneNumber}
-          />
-          <input
-            name="pin"
-            placeholder="PIN Code"
-            onChange={handleChange}
-            value={formData.pin}
-          />
-          <textarea
-            name="address"
-            placeholder="Full Address"
-            onChange={handleChange}
-            value={formData.address}
-          />
-
-          {/* 🌟 TWO BUTTONS */}
-          <button onClick={handlePayment} disabled={loading}>
-            {loading ? "Processing..." : "Pay Now"}
+          <div className="checkout-selection-bar">
+            <label>
+              <input type="checkbox" checked={allSelected} disabled={Boolean(pending)}
+                ref={(input) => { if (input) input.indeterminate = !allSelected && selectedProducts.length > 0; }}
+                onChange={() => setExcludedItems(allSelected ? new Set(cartProducts.map(getCartLineKey)) : new Set())} />
+              Select all
+            </label>
+            <span>Unchecked items stay in your cart.</span>
+          </div>
+          <ul className="checkout-items">
+            {cartProducts.map((item) => {
+              const key = getCartLineKey(item);
+              return <CheckoutItem key={key} item={item} selected={!excludedItems.has(key)}
+                disabled={Boolean(pending)} onToggle={() => toggleItem(key)} />;
+            })}
+          </ul>
+          <dl className="checkout-totals">
+            <div><dt>Subtotal</dt><dd>{money.format(totalPrice)}</dd></div>
+            <div><dt>Shipping</dt><dd>{selectedProducts.length ? "Free" : "—"}</dd></div>
+            <div className="checkout-total"><dt>Order total</dt><dd>{money.format(totalPrice)}</dd></div>
+          </dl>
+          {!selectedProducts.length && <p className="checkout-selection-note" role="status">Select at least one item to place an order.</p>}
+          {error && <p className="checkout-error" role="alert">{error}</p>}
+          {paymentReference && <p className="checkout-error" role="alert">
+            Your payment was reported successful, but we couldn’t confirm the order. Please <Link to="/contact">contact us</Link> with reference <strong>{paymentReference}</strong> before trying again.
+          </p>}
+          <button className="checkout-submit" type="submit" formNoValidate={!isSignedIn} disabled={Boolean(pending) || !isLoaded || Boolean(paymentReference) || !selectedProducts.length}>
+            {pending || action}
           </button>
-
-          <button onClick={handleCOD} disabled={loading}>
-            {loading ? "Processing..." : "Cash on Delivery"}
-          </button>
-        </div>
-      </div>
-    </div>
+          {pending && <span role="status" className="checkout-status">{pending}</span>}
+        </section>
+      </form>
+    </main>
   );
-};
-
-export default Checkout;
+}

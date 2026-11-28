@@ -16,8 +16,16 @@ import ShoppingGuideEditor from "./ShoppingGuideEditor";
 import MetaFields, { metaFields } from "./MetaFields";
 import { samples } from "./adminSampleData";
 import AdminAnalytics from "./AdminAnalytics";
+import AdminConfirm from "./AdminConfirm";
+import { AdminListPagination, useListPagination } from "./AdminListPagination";
 
 const API = API_URL;
+const orderStatuses = ["Pending", "COD", "Paid", "Processing", "Shipped", "Delivered", "Cancelled"];
+const orderMoney = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: 0, maximumFractionDigits: 2 });
+const getOrderStatus = (order) => orderStatuses.find((status) =>
+  status.toLowerCase() === String(order.orderStatus || "").toLowerCase()) || "Pending";
+const getPaymentMethod = (order) => /^COD_/i.test(order.paymentId || "") || getOrderStatus(order) === "COD"
+  ? "Cash on delivery" : order.paymentId || getOrderStatus(order) === "Paid" ? "Online payment" : "Not recorded";
 const productPhotoLabels = ["Main photo URL", "Room photo URL", "Detail photo URL", "Alternate angle URL"];
 const navGroups = [
   { label: "Workspace", items: [["dashboard", "Overview", FiGrid], ["orders", "Orders", FiShoppingBag]] },
@@ -87,6 +95,7 @@ const AdminPanel = () => {
   const [sidebarOpen, setSidebarOpen] = useState(() => !window.matchMedia("(max-width: 800px)").matches);
   const [message, setMessage] = useState({ type: "", text: "" });
   const [loading, setLoading] = useState(false);
+  const [confirmation, setConfirmation] = useState(null);
 
   // Data
   const [orders, setOrders] = useState([]);
@@ -312,7 +321,6 @@ const AdminPanel = () => {
   };
 
   const deleteOrder = async (id) => {
-    if (!window.confirm("Delete this order?")) return;
     try {
       await axios.delete(`${API}/orders/${id}`);
       setOrders((prev) => prev.filter((o) => o._id !== id));
@@ -324,7 +332,6 @@ const AdminPanel = () => {
 
   // ─── Products ─────────────────────────────────────────────────────────────
   const deleteProduct = async (id) => {
-    if (!window.confirm("Delete this product?")) return;
     try {
       await axios.delete(`${API}/products/${id}`);
       setProducts((prev) => prev.filter((p) => p._id !== id));
@@ -559,7 +566,6 @@ const AdminPanel = () => {
 };
 
   const deleteBlog = async (id) => {
-    if (!window.confirm("Delete this blog post?")) return;
     try {
       await axios.delete(`${API}/blogs/${id}`);
       setBlogs((prev) => prev.filter((b) => b._id !== id));
@@ -587,7 +593,6 @@ const AdminPanel = () => {
   };
 
   const deleteTestimonial = async (id) => {
-    if (!window.confirm("Delete this testimonial?")) return;
     try {
       await axios.delete(`${API}/testimonials/${id}`);
       setTestimonials((prev) => prev.filter((t) => t._id !== id));
@@ -598,7 +603,6 @@ const AdminPanel = () => {
   };
 
   const deleteSubscriber = async (id) => {
-    if (!window.confirm("Remove this newsletter subscriber?")) return;
     try {
       await axios.delete(`${API}/subscribers/${id}`);
       setSubscribers((prev) => prev.filter((s) => s._id !== id));
@@ -623,21 +627,29 @@ const AdminPanel = () => {
     .some((value) => value?.toLowerCase().includes(testimonialQuery.trim().toLowerCase())));
 
   const filteredOrders = [...orders, ...samples.orders].filter((order) => {
-    const needle = orderSearch.toLowerCase();
+    const needle = orderSearch.trim().toLowerCase().replace(/^ord-/, "");
     const matchesSearch =
       !needle ||
-      [order.name, order.email, order.userEmail, order._id].some((value) =>
+      [order.name, order.email, order.userEmail, order._id, order.phoneNumber, order.pin].some((value) =>
         value?.toLowerCase().includes(needle),
       );
     const matchesStatus =
       orderStatusFilter === "all" ||
-      (order.orderStatus || "Paid") === orderStatusFilter;
+      getOrderStatus(order) === orderStatusFilter;
     return matchesSearch && matchesStatus;
   });
 
   const filteredSubscribers = [...subscribers, ...samples.subscribers].filter((subscriber) =>
     subscriber.email?.toLowerCase().includes(subscriberSearch.toLowerCase()),
   );
+
+  const recentOrders = [...orders, ...samples.orders].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+  const recentList = useListPagination(recentOrders);
+  const orderList = useListPagination(filteredOrders, JSON.stringify([orderSearch, orderStatusFilter]));
+  const productList = useListPagination(filteredProducts, JSON.stringify([searchTerm, productCategory, seoOnly]));
+  const blogList = useListPagination(visibleBlogs, blogQuery);
+  const testimonialList = useListPagination(visibleTestimonials, testimonialQuery);
+  const subscriberList = useListPagination(filteredSubscribers, subscriberSearch);
 
   const exportOrders = () => {
     const didExport = exportRowsToExcel({
@@ -646,13 +658,12 @@ const AdminPanel = () => {
       rows: filteredOrders.filter((row) => !row.sample).map((order) => ({
         "Order ID": `ORD-${order._id?.slice(-6) || ""}`,
         "Placed on": formatDate(order.createdAt),
-        Status: order.orderStatus || "Paid",
+        Status: getOrderStatus(order),
         Customer: order.name || "",
         Email: order.email || order.userEmail || "",
         Phone: order.phoneNumber || "",
         Address: [order.address, order.pin].filter(Boolean).join(", "),
-        "Payment method":
-          order.orderStatus === "COD" ? "Cash on Delivery" : "Online payment",
+        "Payment method": getPaymentMethod(order),
         "Payment ID": order.paymentId || "",
         Items: (order.products || [])
           .map(
@@ -903,6 +914,7 @@ const AdminPanel = () => {
                 <div className="admin-recent-heading"><h3>Recent orders</h3>
                   <button className="btn-secondary" onClick={() => goToTab("orders")}>View all</button>
                 </div>
+                <AdminListPagination list={recentList} label="recent orders" />
                 <div className="recent-table">
                   <table>
                     <thead>
@@ -914,15 +926,15 @@ const AdminPanel = () => {
                       </tr>
                     </thead>
                     <tbody>
-                      {[...orders, ...samples.orders].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).slice(0, 5).map((o) => (
+                      {recentList.rows.map((o) => (
                         <tr key={o._id}>
                           <td>{o.name || o.email}</td>
-                          <td>₹{o.totalAmount}</td>
+                          <td>{orderMoney.format(o.totalAmount || 0)}</td>
                           <td>
                             <span
-                              className={`status-badge status-${(o.orderStatus || "paid").toLowerCase()}`}
+                              className={`status-badge status-${getOrderStatus(o).toLowerCase()}`}
                             >
-                              {o.orderStatus || "Paid"}
+                              {getOrderStatus(o)}
                             </span>
                           </td>
                           <td>{formatDate(o.createdAt)}</td>
@@ -949,24 +961,18 @@ const AdminPanel = () => {
               <div className="section-controls">
                 <input
                   className="search-input"
-                  placeholder="Search customer, email or order ID..."
+                  aria-label="Search orders"
+                  placeholder="Search name, email, phone, PIN or order ID…"
                   value={orderSearch}
                   onChange={(e) => setOrderSearch(e.target.value)}
                 />
                 <select
                   className="filter-select"
+                  aria-label="Filter by order status"
                   value={orderStatusFilter}
                   onChange={(e) => setOrderStatusFilter(e.target.value)}
                 >
-                  {[
-                    "all",
-                    "Paid",
-                    "COD",
-                    "Processing",
-                    "Shipped",
-                    "Delivered",
-                    "Cancelled",
-                  ].map((status) => (
+                  {["all", ...orderStatuses].map((status) => (
                     <option key={status} value={status}>
                       {status === "all" ? "All statuses" : status}
                     </option>
@@ -992,53 +998,49 @@ const AdminPanel = () => {
                   No orders match these filters.
                 </div>
               )}
+              <AdminListPagination list={orderList} label="orders" />
               <div className="orders-grid">
                 {filteredOrders.length > 0 && <div className="admin-list-heading admin-order-columns" aria-hidden="true">
-                  <span>Order / customer</span><span>Total / delivery</span><span>Status and actions</span>
+                  <span>Order and customer</span><span>Delivery and total</span><span>Fulfilment</span>
                 </div>}
-                {filteredOrders.map((order) => (
+                {orderList.rows.map((order) => (
                   <div key={order._id} className="order-card">
                     <div className="order-top">
                       <div>
                         <span className="order-id">
                           ORD-{order._id.slice(-6)}
                         </span>
-                        <p className="order-customer">
-                          {order.name || order.email}
-                        </p>
+                        <p className="order-customer">{order.name || order.email || "Customer"}</p>
+                        {(order.email || order.userEmail) && <small>{order.email || order.userEmail}</small>}
+                        {order.phoneNumber && <small>{order.phoneNumber}</small>}
+                        {order.sample && <small>Sample order</small>}
                       </div>
                       <span
-                        className={`status-badge status-${(order.orderStatus || "paid").toLowerCase()}`}
+                        className={`status-badge status-${getOrderStatus(order).toLowerCase()}`}
                       >
-                        {order.orderStatus || "Paid"}
+                        {getOrderStatus(order)}
                       </span>
                     </div>
                     <div className="order-info">
                       <p>
-                        <strong>₹{order.totalAmount}</strong>
+                        <strong>{orderMoney.format(order.totalAmount || 0)}</strong>
                       </p>
                       <p>
-                        {order.address}, {order.pin}
+                        {[order.address, order.pin].filter(Boolean).join(", ") || "Address unavailable"}
                       </p>
-                      <p className="order-date">
-                        {formatDate(order.createdAt)}
-                      </p>
+                      <p className="order-date">{formatDate(order.createdAt)}</p>
+                      <p className="order-payment-method">{getPaymentMethod(order)}</p>
                     </div>
                     <div className="order-actions">
                       <select
                         disabled={order.sample}
-                        value={order.orderStatus || "Paid"}
+                        aria-label={"Status for order " + order._id.slice(-6)}
+                        value={getOrderStatus(order)}
                         onChange={(e) =>
                           updateOrderStatus(order._id, e.target.value)
                         }
                       >
-                        {[
-                          "Paid",
-                          "Processing",
-                          "Shipped",
-                          "Delivered",
-                          "Cancelled",
-                        ].map((s) => (
+                        {orderStatuses.map((s) => (
                           <option key={s}>{s}</option>
                         ))}
                       </select>
@@ -1052,7 +1054,7 @@ const AdminPanel = () => {
                       <button
                         className="btn-danger"
                         disabled={order.sample}
-                      onClick={() => deleteOrder(order._id)}
+                      onClick={() => setConfirmation({ title: "Delete order?", label: "Delete order", detail: "This removes the order from the order list.", run: () => deleteOrder(order._id) })}
                       >
                         Delete
                       </button>
@@ -1086,24 +1088,18 @@ const AdminPanel = () => {
                 </div>
                 <div className="detail-status">
                   <span
-                    className={`status-badge status-${(selectedOrder.orderStatus || "paid").toLowerCase()}`}
+                    className={`status-badge status-${getOrderStatus(selectedOrder).toLowerCase()}`}
                   >
-                    {selectedOrder.orderStatus || "Paid"}
+                    {getOrderStatus(selectedOrder)}
                   </span>
                   <select
-                    value={selectedOrder.orderStatus || "Paid"}
+                    aria-label="Order status"
+                    value={getOrderStatus(selectedOrder)}
                     onChange={(e) =>
                       updateOrderStatus(selectedOrder._id, e.target.value)
                     }
                   >
-                    {[
-                      "Paid",
-                      "COD",
-                      "Processing",
-                      "Shipped",
-                      "Delivered",
-                      "Cancelled",
-                    ].map((s) => (
+                    {orderStatuses.map((s) => (
                       <option key={s}>{s}</option>
                     ))}
                   </select>
@@ -1134,9 +1130,7 @@ const AdminPanel = () => {
                   <h4>Payment</h4>
                   <p>
                     <strong>
-                      {selectedOrder.orderStatus === "COD" || /^COD_/i.test(selectedOrder.paymentId || "")
-                        ? "Cash on Delivery"
-                        : "Online payment"}
+                      {getPaymentMethod(selectedOrder)}
                     </strong>
                   </p>
                   <p className="payment-id">
@@ -1235,11 +1229,12 @@ const AdminPanel = () => {
                 </button>
               </div>
               {loading && <div className="loading-bar">Loading...</div>}
+              <AdminListPagination list={productList} label="products" />
               <div className="products-grid">
                 {filteredProducts.length > 0 && <div className="admin-list-heading admin-product-columns" aria-hidden="true">
                   <span>Product</span><span>Price and stock</span><span>Category and labels</span><span>Actions</span>
                 </div>}
-                {filteredProducts.map((p) => (
+                {productList.rows.map((p) => (
                   <div key={p._id} className="product-card-admin">
                     <div className="admin-product-name">
                       <span className="admin-product-photo">
@@ -1283,7 +1278,7 @@ const AdminPanel = () => {
                       className="btn-danger icon-btn"
                       aria-label={`Delete ${p.title}`}
                       disabled={p.sample}
-                      onClick={() => deleteProduct(p._id)}
+                      onClick={() => setConfirmation({ title: "Delete product?", label: "Delete product", detail: "This removes the product from the storefront.", run: () => deleteProduct(p._id) })}
                     >
                       Delete
                     </button>
@@ -1935,8 +1930,9 @@ const AdminPanel = () => {
                   onChange={(event) => setBlogAccessKey(event.target.value)} />
                 <button className="btn-secondary" disabled={loading}>Load drafts</button>
               </form>
+              <AdminListPagination list={blogList} label="blog posts" />
               <div className="blogs-list">
-                {visibleBlogs.map((blog) => (
+                {blogList.rows.map((blog) => (
                   <div key={blog._id} className="blog-row">
                     {blog.coverImg && (
                       <img
@@ -1963,7 +1959,7 @@ const AdminPanel = () => {
                       <button
                         className="btn-danger icon-btn"
                         disabled={blog.sample}
-                      onClick={() => deleteBlog(blog._id)}
+                      onClick={() => setConfirmation({ title: "Delete blog post?", label: "Delete post", detail: "This removes the article from the blog.", run: () => deleteBlog(blog._id) })}
                       >
                         🗑
                       </button>
@@ -2256,7 +2252,8 @@ const AdminPanel = () => {
                       Export Excel
                     </button>
                   </div>
-                  {visibleTestimonials.map((t) => (
+                  <AdminListPagination list={testimonialList} label="testimonials" />
+                  {testimonialList.rows.map((t) => (
                     <div key={t._id} className="testimonial-admin-card">
                       <div className="t-header">
                         {t.avatar ? (
@@ -2282,7 +2279,7 @@ const AdminPanel = () => {
                       <button
                         className="btn-danger icon-btn"
                         disabled={t.sample}
-                      onClick={() => deleteTestimonial(t._id)}
+                      onClick={() => setConfirmation({ title: "Delete testimonial?", label: "Delete testimonial", detail: "This removes the testimonial from the storefront.", run: () => deleteTestimonial(t._id) })}
                       >
                         🗑 Delete
                       </button>
@@ -2333,6 +2330,7 @@ const AdminPanel = () => {
                   Export Excel
                 </button>
               </div>
+              <AdminListPagination list={subscriberList} label="subscribers" />
               <div className="newsletter-table-card">
                 <table>
                   <thead>
@@ -2343,7 +2341,7 @@ const AdminPanel = () => {
                     </tr>
                   </thead>
                   <tbody>
-                    {filteredSubscribers.map((subscriber) => (
+                    {subscriberList.rows.map((subscriber) => (
                       <tr key={subscriber._id}>
                         <td>
                           <span className="subscriber-avatar">
@@ -2360,7 +2358,7 @@ const AdminPanel = () => {
                           <button
                             className="btn-danger icon-btn"
                             disabled={subscriber.sample}
-                      onClick={() => deleteSubscriber(subscriber._id)}
+                      onClick={() => setConfirmation({ title: "Remove subscriber?", label: "Remove subscriber", detail: "This removes the email address from the subscriber list.", run: () => deleteSubscriber(subscriber._id) })}
                           >
                             Remove
                           </button>
@@ -2383,6 +2381,7 @@ const AdminPanel = () => {
           )}
         </div>
       </main>
+      {confirmation && <AdminConfirm action={confirmation} onClose={() => setConfirmation(null)} />}
     </div>
   );
 };

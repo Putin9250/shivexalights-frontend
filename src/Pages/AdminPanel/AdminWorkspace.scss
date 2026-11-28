@@ -480,3 +480,58 @@ html:has(.admin-dashboard) body {
     .sidebar-footer { padding-block: 8px; }
   }
 }
+
+.admin-dashboard {
+  .admin-list-pagination {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    margin: 0 0 12px;
+    padding: 8px 12px;
+    border: 1px solid var(--admin-line);
+    border-radius: 6px;
+    background: #fff;
+    color: var(--admin-muted);
+    font-size: .9rem;
+
+    label, nav { display: flex; align-items: center; gap: 8px; }
+    nav { margin-inline-start: auto; }
+    select { min-height: 36px; padding: 4px 8px; border: 1px solid var(--admin-control-line); border-radius: 6px; }
+    button { min-height: 36px; padding: 5px 12px; }
+    button:disabled { opacity: .55; cursor: default; }
+  }
+
+  .orders-grid .order-card {
+    .order-top { min-width: 0; }
+    .order-top small { display: block; margin-top: 3px; color: var(--admin-muted); overflow-wrap: anywhere; }
+    .order-top .order-id { color: #785623; }
+    .order-info .order-date { color: var(--admin-muted); }
+    .order-payment-method { font-size: .87rem; font-weight: 600; }
+  }
+
+  .status-cod, .status-pending { background: #f6eddb; color: #694c20; }
+  .status-paid, .status-delivered { color: #22713c; }
+
+  .admin-confirm {
+    inset: 0;
+    width: min(420px, calc(100% - 32px));
+    max-width: none;
+    padding: 22px;
+    border: 1px solid var(--admin-line);
+    border-radius: 10px;
+    background: #fff;
+    color: var(--workspace-ink);
+
+    &::backdrop { background: rgba(16, 28, 48, .6); }
+    h2 { margin: 0; font-size: 1.2rem; }
+    p { margin: 10px 0 20px; color: var(--admin-muted); line-height: 1.5; }
+    .admin-confirm-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
+    button:focus-visible { outline: 2px solid var(--workspace-accent); outline-offset: 2px; }
+  }
+
+  @media (max-width: 520px) {
+    .admin-list-pagination nav { margin-inline-start: 0; }
+    .orders-grid .order-card { grid-template-columns: minmax(0, 1fr); }
+  }
+}

@@ -9,6 +9,8 @@ const getStockLimit = (stock) => {
   return Number.isFinite(parsedStock) ? Math.max(0, parsedStock) : 0;
 };
 
+export const getCartLineKey = (item) => JSON.stringify([item._id || item.documentId || item.id, item.size || null]);
+
 export const cartSlice = createSlice({
   name: "cart",
   initialState,
@@ -59,11 +61,26 @@ export const cartSlice = createSlice({
         );
       }
     },
+    removePurchasedItems: (state, action) => {
+      const purchased = new Map();
+      for (const { key, quantity } of action.payload) {
+        purchased.set(key, (purchased.get(key) || 0) + quantity);
+      }
+      state.products = state.products.filter((item) => {
+        const key = getCartLineKey(item);
+        const ordered = purchased.get(key) || 0;
+        if (!ordered) return true;
+        const used = Math.min(ordered, item.quantity);
+        purchased.set(key, ordered - used);
+        item.quantity -= used;
+        return item.quantity > 0;
+      });
+    },
     resetCart: (state) => {
       state.products = [];
     },
   },
 });
 
-export const { addToCart, removeItem, resetCart, updateQuantity } = cartSlice.actions;
+export const { addToCart, removeItem, removePurchasedItems, resetCart, updateQuantity } = cartSlice.actions;
 export default cartSlice.reducer;
