@@ -210,14 +210,21 @@
   .admin-dashboard.sidebar-closed .admin-sidebar { display: none; }
 }
 
-.admin-dashboard {
+html:has(.admin-dashboard),
+html:has(.admin-dashboard) body {
   --admin-header-height: 64px;
+  overscroll-behavior-y: none;
+  scroll-padding-top: var(--admin-header-height);
+}
+
+.admin-dashboard {
   --admin-line: #cbd3de;
   --admin-control-line: #798697;
   --admin-muted: #475569;
   --workspace-accent: #17468c;
   --workspace-ink: #17253a;
   display: block;
+  padding-top: var(--admin-header-height);
   background: #edf1f5;
 
   .admin-sidebar {
