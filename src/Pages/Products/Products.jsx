@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate, useOutletContext } from "react-router-dom";
 import makeRequest from "../../makeRequest";
 import List from "../../Components/List/List";
 import "./Products.scss";
@@ -21,6 +21,7 @@ const formatCategoryLabel = (category) => {
 const Products = () => {
   const location = useLocation();
   const navigate = useNavigate();
+  const settings = useOutletContext();
 
   const queryParams       = new URLSearchParams(location.search);
   const initialCategories = queryParams.get("categories")?.split(",").filter(Boolean) || [];
@@ -39,7 +40,7 @@ const Products = () => {
   const [products,      setProducts]      = useState([]);
   const [total,         setTotal]         = useState(0);
   const [hasMore,       setHasMore]       = useState(false);
-  const [loading,       setLoading]       = useState(false);
+  const [loading,       setLoading]       = useState(true);
   const [error,         setError]         = useState(null);
   const [page,          setPage]          = useState(1);
   const [allCategories, setAllCategories] = useState([]);
@@ -184,9 +185,10 @@ const Products = () => {
     );
   };
 
+  const filterCategories = Array.isArray(settings?.filterCategories) ? settings.filterCategories : allCategories;
   const visibleCategories = showAllCategories
-    ? allCategories
-    : allCategories.slice(0, INITIAL_VISIBLE);
+    ? filterCategories
+    : filterCategories.slice(0, INITIAL_VISIBLE);
 
   // ── active filter chips ───────────────────────────────────────────────────
   const ActiveFilters = () => (
@@ -217,10 +219,12 @@ const Products = () => {
     </div>
   );
 
-  if (error) return <div className="products-error">Failed to load products.</div>;
+  // The page stays visually empty while the surrounding layout continues if
+  // the catalogue cannot be fetched instead of showing a broken error panel.
+  if (error) return null;
 
   return (
-    <div className="products-page">
+    <div className="products-page-background"><div className="products-page">
 
       {/* ── Desktop Filter Sidebar ── */}
       <aside className="filter-sidebar">
@@ -243,11 +247,11 @@ const Products = () => {
               </label>
             ))}
           </div>
-          {allCategories.length > INITIAL_VISIBLE && (
+          {filterCategories.length > INITIAL_VISIBLE && (
             <button className="expand-btn" onClick={() => setShowAllCategories(v => !v)}>
               {showAllCategories
                 ? <><ExpandLessIcon /> Show less</>
-                : <><ExpandMoreIcon /> Show {allCategories.length - INITIAL_VISIBLE} more</>}
+                : <><ExpandMoreIcon /> Show {filterCategories.length - INITIAL_VISIBLE} more</>}
             </button>
           )}
         </div>
@@ -304,7 +308,10 @@ const Products = () => {
         <ActiveFilters />
 
         {loading && products.length === 0 ? (
-          <div className="products-loading">Loading products...</div>
+          <div className="products-loading" role="status" aria-live="polite">
+            <span className="products-loading-spinner" aria-hidden="true" />
+            Loading collection...
+          </div>
         ) : products.length === 0 ? (
           <div className="no-products">No products found. Try adjusting your filters.</div>
         ) : (
@@ -345,9 +352,9 @@ const Products = () => {
                     </label>
                   ))}
                 </div>
-                {allCategories.length > INITIAL_VISIBLE && (
+                {filterCategories.length > INITIAL_VISIBLE && (
                   <button className="expand-btn" onClick={() => setShowAllCategories(v => !v)}>
-                    {showAllCategories ? "Show less" : `Show ${allCategories.length - INITIAL_VISIBLE} more`}
+                    {showAllCategories ? "Show less" : `Show ${filterCategories.length - INITIAL_VISIBLE} more`}
                   </button>
                 )}
               </div>
@@ -393,7 +400,7 @@ const Products = () => {
         </>
       )}
 
-    </div>
+    </div></div>
   );
 };
 

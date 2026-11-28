@@ -30,7 +30,8 @@ const Chandelier = () => {
   // Responsive card count
   const updateVisibleCards = useCallback(() => {
     const w = window.innerWidth;
-    if (w >= 1100) setVisibleCards(4);
+    if (w >= 1440) setVisibleCards(6);
+    else if (w >= 1100) setVisibleCards(5);
     else if (w >= 768) setVisibleCards(3);
     else if (w >= 480) setVisibleCards(2);
     else setVisibleCards(1);

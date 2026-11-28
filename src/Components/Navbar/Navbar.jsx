@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useLayoutEffect } from "react";
 import { Link } from "react-router-dom";
 import { useClerk, useUser, UserButton } from "@clerk/clerk-react";
 import "./Navbar.scss";
@@ -18,14 +18,70 @@ import BrandLogo from "../../AssetsPhotos/logo2.svg";
 
 import { useSelector } from "react-redux";
 
-const Navbar = () => {
+const Navbar = ({ settings } = {}) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [openCart, setOpenCart] = useState(false);
+  const [openCartClosing, setCartClosing] = useState(false);
+  const closeCart = () => {
+    if (!openCart || openCartClosing) return;
+    setCartClosing(true);
+    window.setTimeout(() => {
+      setOpenCart(false);
+      setCartClosing(false);
+    }, 300);
+  };
   const [openWishlist, setOpenWishlist] = useState(false);
+  const [openWishlistClosing, setWishlistClosing] = useState(false);
+  const closeWishlist = () => {
+    if (!openWishlist || openWishlistClosing) return;
+    setWishlistClosing(true);
+    window.setTimeout(() => {
+      setOpenWishlist(false);
+      setWishlistClosing(false);
+    }, 300);
+  };
   const [openSearch, setOpenSearch] = useState(false);
+  const [openSearchClosing, setSearchClosing] = useState(false);
+  const closeSearch = () => {
+    if (!openSearch || openSearchClosing) return;
+    setSearchClosing(true);
+    window.setTimeout(() => {
+      setOpenSearch(false);
+      setSearchClosing(false);
+    }, 300);
+  };
   const [shopDropdown, setShopDropdown] = useState(false);
   const [taglineVisible, setTaglineVisible] = useState(true);
 
+  const drawerOpen = isMenuOpen || openCart || openWishlist || openSearch;
+  useLayoutEffect(() => {
+    if (!drawerOpen) return;
+    const body = document.body;
+    const offset = window.scrollY;
+    const path = window.location.pathname;
+    const previous = Object.fromEntries(["position", "top", "left", "right"].map(key => [key, body.style[key]]));
+    Object.assign(body.style, { position: "fixed", top: "-" + offset + "px", left: "0", right: "0" });
+    function close(event) {
+      if (event.key !== "Escape") return;
+      setIsMenuOpen(false);
+      closeCart();
+      closeWishlist();
+      closeSearch();
+    }
+    window.addEventListener("keydown", close);
+    return () => {
+      window.removeEventListener("keydown", close);
+      Object.assign(body.style, previous);
+      window.scrollTo(0, path === window.location.pathname ? offset : 0);
+    };
+  }, [drawerOpen]);
+
+  useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 1025px)");
+    const closeMenu = () => { if (desktop.matches) setIsMenuOpen(false); };
+    desktop.addEventListener("change", closeMenu);
+    return () => desktop.removeEventListener("change", closeMenu);
+  }, []);
   const { openSignIn } = useClerk();
   const { user, isSignedIn } = useUser();
 
@@ -61,6 +117,7 @@ const Navbar = () => {
   const [tagAnimation, setTagAnimation] = useState(""); // 'out' or 'in'
 
   useEffect(() => {
+    if (settings?.announcement || settings?.showAnnouncement === false) return;
     const interval = setInterval(() => {
       setTagAnimation("out");
       setTimeout(() => {
@@ -70,7 +127,7 @@ const Navbar = () => {
       }, 500);
     }, 4000);
     return () => clearInterval(interval);
-  }, [taglines.length]);
+  }, [taglines.length, settings?.announcement, settings?.showAnnouncement]);
 // Add this after your existing useEffect hooks
 useEffect(() => {
   const handleCloseMobileMenu = () => {
@@ -82,16 +139,17 @@ useEffect(() => {
   return (
     <>
       {/* ===== Top Bar ===== */}
+      {settings?.showAnnouncement !== false && (
       <div className={`top-bar ${taglineVisible ? "visible" : "hidden"}`}>
         <div className="wrapper">
           <div className="tagline-carousel">
             <span
-              key={currentTagIndex}
+              key={settings?.announcement || currentTagIndex}
               className={`tagline ${
                 tagAnimation === "out" ? "slide-out-left" : ""
               } ${tagAnimation === "in" ? "slide-in-right" : ""}`}
             >
-              {taglines[currentTagIndex]}
+              {settings?.announcement || taglines[currentTagIndex]}
             </span>
           </div>
           <button
@@ -103,6 +161,7 @@ useEffect(() => {
           </button>
         </div>
       </div>
+      )}
 
       {/* ===== Main Navbar ===== */}
       <header className="navbar">
@@ -242,9 +301,9 @@ useEffect(() => {
         </div>
       </div>
 
-      {openCart && <Cart onClose={() => setOpenCart(false)} />}
-      {openWishlist && <Wishlist onClose={() => setOpenWishlist(false)} />}
-      {openSearch && <Search onClose={() => setOpenSearch(false)} />}
+      {(openCart || openCartClosing) && <Cart onClose={closeCart} closing={openCartClosing} />}
+      {(openWishlist || openWishlistClosing) && <Wishlist onClose={closeWishlist} closing={openWishlistClosing} />}
+      {(openSearch || openSearchClosing) && <Search onClose={closeSearch} closing={openSearchClosing} />}
     </>
   );
 };

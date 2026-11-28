@@ -3,10 +3,10 @@ import "./FloatingActions.scss";
 import KeyboardArrowUpIcon from "@mui/icons-material/KeyboardArrowUp";
 import WhatsAppIcon from "@mui/icons-material/WhatsApp";
 
-const WHATSAPP_NUMBER = "917428277019";
+import { storeContact } from "../../config/storeContact";
 const WHATSAPP_MESSAGE = "Hi! I'd like to know more about your lighting products.";
 
-const FloatingActions = () => {
+const FloatingActions = ({ settings }) => {
   const [showScroll, setShowScroll] = useState(false);
 
   useEffect(() => {
@@ -17,7 +17,7 @@ const FloatingActions = () => {
 
   const scrollToTop = () => window.scrollTo({ top: 0, behavior: "smooth" });
 
-  const whatsappUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(WHATSAPP_MESSAGE)}`;
+  const whatsappUrl = `https://wa.me/${storeContact(settings).whatsappNumber}?text=${encodeURIComponent(WHATSAPP_MESSAGE)}`;
 
   return (
     <div className="floating-actions">

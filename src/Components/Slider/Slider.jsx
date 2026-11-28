@@ -4,7 +4,7 @@ import Hero2 from "../../../Images/what2.jpeg";
 import Hero3 from "../../../Images/what3.jpg";
 import "./Slider.scss";
 
-const Slider = () => {
+const Slider = ({ settings } = {}) => {
   const [currentSlide, setCurrentSlide] = useState(0);
   const [isAutoPlaying, setIsAutoPlaying] = useState(true);
   const [touchStart, setTouchStart] = useState(null);
@@ -13,15 +13,17 @@ const Slider = () => {
   const data = [
     {
       id: 1,
-      image: Hero1,
-      title: "Art of Illumination",
-      subtitle: "Discover chandeliers that sculpt space and light.",
+      image: settings?.heroImage || Hero1,
+      mobileImage: settings?.heroMobileImage,
+      title: settings?.heroTitle || "Art of Illumination",
+      subtitle: settings?.heroSubtitle || "Discover chandeliers that sculpt space and light.",
       ctaText: "Explore Collection",
       link: "/products"
     },
     {
       id: 2,
       image: Hero2,
+      mobileImage: settings?.heroMobileImage2,
       title: "Elegance in Every Glow",
       subtitle: "Handcrafted Italian designs for timeless interiors.",
       ctaText: "Shop Chandeliers",
@@ -30,6 +32,7 @@ const Slider = () => {
     {
       id: 3,
       image: Hero3,
+      mobileImage: settings?.heroMobileImage3,
       title: "Sculpting Ambiance",
       subtitle: "Where lighting becomes art.",
       ctaText: "View Gallery",
@@ -95,16 +98,19 @@ const Slider = () => {
             role="group"
             aria-label={`Slide ${index + 1} of ${data.length}`}
           >
+            <picture>
+            {slide.mobileImage && <source media="(max-width: 767px)" srcSet={slide.mobileImage} />}
             <img
               src={slide.image}
               alt={slide.title}
               className="slide-image"
               loading={index === 0 ? "eager" : "lazy"}
             />
+            </picture>
             <div className="slide-overlay" />
 
             <div className="slide-content">
-              <h2 className="slide-title">{slide.title}</h2>
+              {index === 0 ? <h1 className="slide-title">{slide.title}</h1> : <h2 className="slide-title">{slide.title}</h2>}
               <p className="slide-subtitle">{slide.subtitle}</p>
               <button
                 className="slide-cta"

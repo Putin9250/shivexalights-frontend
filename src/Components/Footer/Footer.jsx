@@ -1,18 +1,17 @@
 import React from "react";
 import "./Footer.scss";
-import FacebookIcon from "@mui/icons-material/Facebook";
-import TwitterIcon from "@mui/icons-material/Twitter";
-import InstagramIcon from "@mui/icons-material/Instagram";
-import LinkedInIcon from "@mui/icons-material/LinkedIn";
 import EmailOutlinedIcon from "@mui/icons-material/EmailOutlined";
 import PhoneOutlinedIcon from "@mui/icons-material/PhoneOutlined";
 import LocationOnOutlinedIcon from "@mui/icons-material/LocationOnOutlined";
-import PaymentMethodPhoto from "../../../Images/payment.png"
 // import BrandLogo from "../../../Images/shivexa-lighting-logo.png";
 import BrandLogo from "../../AssetsPhotos/logo2.svg";
 
 import { Link } from "react-router-dom";
-const Footer = () => {
+import guides from "../../config/shoppingGuides.json";
+import { storeContact } from "../../config/storeContact";
+
+const Footer = ({ settings }) => {
+  const contact = storeContact(settings);
   const currentYear = new Date().getFullYear();
 
   return (
@@ -43,25 +42,9 @@ const Footer = () => {
         </div>
 
         <div className="footer-section">
-          <h3 className="footer-title">About Us</h3>
-          <p className="footer-text">
-            Shivexa Lighting brings together statement chandeliers, elegant hanging
-            lights, mirror lights, and ambient lighting for distinctive interiors.
-          </p>
-          <div className="social-icons">
-            <a href="https://facebook.com" aria-label="Facebook">
-              <FacebookIcon />
-            </a>
-            <a href="https://twitter.com" aria-label="Twitter">
-              <TwitterIcon />
-            </a>
-            <a href="https://instagram.com" aria-label="Instagram">
-              <InstagramIcon />
-            </a>
-            <a href="https://linkedin.com" aria-label="LinkedIn">
-              <LinkedInIcon />
-            </a>
-          </div>
+          <h3 className="footer-title">Shopping help</h3>
+          <ul className="footer-links">{Object.entries(guides).map(([slug, guide]) =>
+            <li key={slug}><Link to={"/" + slug}>{guide.title}</Link></li>)}</ul>
         </div>
 
         <div className="footer-section">
@@ -69,19 +52,19 @@ const Footer = () => {
           <div className="contact-info">
             <div className="contact-item">
               <LocationOnOutlinedIcon className="contact-icon" />
-              <a href="https://maps.app.goo.gl/PC8B2rEH3dyBRkf29" target="_blank" rel="noopener noreferrer">4A, 21, Tilak Nagar, Delhi, 110018</a>
+              <a href={contact.contactMapUrl} target="_blank" rel="noopener noreferrer">{contact.contactAddress}</a>
             </div>
             <div className="contact-item">
               <PhoneOutlinedIcon className="contact-icon" />
-              <a href="tel:+917428277019">+91 7428 277 019</a>
+              <a href={contact.phoneHref}>{contact.contactPhone}</a>
             </div>
             <div className="contact-item">
               <EmailOutlinedIcon className="contact-icon" />
-              <a href="mailto:roysakshi037@gmail.com">roysakshi037@gmail.com</a>
+              <a href={`mailto:${contact.contactEmail}`}>{contact.contactEmail}</a>
             </div>
           </div>
           <div className="payment-methods">
-            <img src={BrandLogo} alt="Accepted payment methods" loading="lazy"/>
+            <img src={BrandLogo} alt="Shivexa Lighting" loading="lazy"/>
           </div>
         </div>
       </div>

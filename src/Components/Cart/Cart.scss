@@ -308,3 +308,10 @@
     max-width: 100vw;
   }
 }
+.cart-overlay { animation: drawerFadeOut .3s ease both; }
+.cart-overlay:has(.cart-container:not(.is-closing)) { animation: drawerFadeIn .24s ease both; }
+.cart-container { animation: none; transform: translateX(0); transition: transform .3s cubic-bezier(.4,0,.2,1); will-change: transform; }
+.cart-container.is-closing { transform: translateX(100%); }
+@keyframes drawerFadeIn { from { opacity: 0 } to { opacity: 1 } }
+@keyframes drawerFadeOut { to { opacity: 0 } }
+@media (prefers-reduced-motion: reduce) { .cart-container { transition-duration: .01ms; } }

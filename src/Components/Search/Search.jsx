@@ -7,7 +7,7 @@ import SearchIcon          from "@mui/icons-material/Search";
 import CloseIcon           from "@mui/icons-material/Close";
 import ArrowForwardIosIcon from "@mui/icons-material/ArrowForwardIos";
 
-const Search = ({ onClose }) => {
+const Search = ({ onClose, closing }) => {
   const [query,    setQuery]    = useState("");
   const [results,  setResults]  = useState([]);
   const [loading,  setLoading]  = useState(false);
@@ -38,12 +38,7 @@ const Search = ({ onClose }) => {
     return () => document.removeEventListener("keydown", handler);
   }, [onClose]);
 
-  useEffect(() => {
-    document.body.style.overflow = "hidden";
-    return () => { document.body.style.overflow = ""; };
-  }, []);
-
-  const doSearch = useCallback(async (q) => {
+const doSearch = useCallback(async (q) => {
     const trimmed = q.trim().toLowerCase();
     if (!trimmed) {
       setResults([]); setSearched(false); setError(null);
@@ -95,7 +90,7 @@ const Search = ({ onClose }) => {
   return (
     // NOTE: all classes prefixed with "srch__" to avoid collisions with Navbar.scss
     <div className="srch__backdrop">
-      <div className="srch__panel" ref={panelRef}>
+      <div className={`srch__panel ${closing ? "is-closing" : ""}`} ref={panelRef}>
 
         <div className="srch__header">
           <div className="srch__input-row">

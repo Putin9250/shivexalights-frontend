@@ -155,7 +155,7 @@ $transition: all 0.3s ease;
       display: flex;
       gap: 1rem;
       overflow-x: auto;
-      scroll-snap-type: x mandatory;
+      scroll-snap-type: x proximity;
       scroll-behavior: smooth;
       padding: 0.5rem 0 1.5rem;
       scrollbar-width: none;
@@ -296,3 +296,4 @@ $transition: all 0.3s ease;
     100% { background-color: #ece7df; }
   }
 }
+@media (min-width:1100px) { .trending-luxury .desktop-grid { grid-template-columns: repeat(auto-fill,minmax(185px,1fr)); gap: 18px; } }

@@ -81,7 +81,7 @@ $transition: all 0.3s cubic-bezier(0.2, 0.9, 0.4, 1.1);
     }
   }
 
-  h2 {
+  .card-title {
     font-size: 1rem;
     font-weight: 500;
     color: $text-dark;
@@ -112,7 +112,7 @@ $transition: all 0.3s cubic-bezier(0.2, 0.9, 0.4, 1.1);
     gap: 10px;
     margin: 8px 16px 0;
 
-    h3 {
+    del, strong {
       margin: 0;
       font-size: 1rem;
       font-weight: 600;
@@ -134,7 +134,7 @@ $transition: all 0.3s cubic-bezier(0.2, 0.9, 0.4, 1.1);
 // Responsive adjustments
 @media (max-width: 768px) {
   .cards {
-    h2 {
+    .card-title {
       font-size: 0.9rem;
       min-height: 2.4rem;
     }
@@ -146,3 +146,4 @@ $transition: all 0.3s cubic-bezier(0.2, 0.9, 0.4, 1.1);
     }
   }
 }
+@media (min-width:1025px) { .cards { gap:8px; border-radius:12px; padding-bottom:12px; } .cards .image { aspect-ratio: 1 / 1.08; } .cards .prices { margin-top:auto; flex-wrap:wrap; } }

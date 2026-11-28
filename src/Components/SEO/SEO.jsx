@@ -1,7 +1,11 @@
-import { useEffect } from "react";
+import { useLayoutEffect } from "react";
 import { useLocation } from "react-router-dom";
+import { storeContact } from "../../config/storeContact";
+
+import guides from "../../config/shoppingGuides.json";
 
 const pageMeta = {
+  ...Object.fromEntries(Object.entries(guides).map(([slug, guide]) => ["/" + slug, { title: guide.title + " | Shivexa Lighting", description: guide.description }])),
   "/": { title: "Shivexa Lighting – Premium Lighting in Delhi", description: "Shivexa Lighting offers premium chandeliers, hanging lights, LED mirror lights, wall lights, and decorative lighting in Delhi." },
   "/collection": { title: "Lighting Collection | Shivexa Lighting", description: "Explore chandeliers, hanging lights, ceiling lights, mirror lights, wall lights, and floor lamps." },
   "/products": { title: "Lighting Collection | Shivexa Lighting", description: "Explore chandeliers, hanging lights, ceiling lights, mirror lights, wall lights, and floor lamps." },
@@ -23,15 +27,30 @@ const setMeta = (selector, attribute, value) => {
   element.setAttribute("content", value);
 };
 
-const SEO = ({ noIndex = false }) => {
-  const location = useLocation();
+export function applyPageMeta({ title, description, keywords }) {
+  document.title = title;
+  setMeta('meta[name="description"]', ["name", "description"], description);
+  setMeta('meta[property="og:title"]', ["property", "og:title"], title);
+  setMeta('meta[property="og:description"]', ["property", "og:description"], description);
+  setMeta('meta[name="twitter:title"]', ["name", "twitter:title"], title);
+  setMeta('meta[name="twitter:description"]', ["name", "twitter:description"], description);
+  if (keywords !== undefined) setMeta('meta[name="keywords"]', ["name", "keywords"], keywords);
+}
 
-  useEffect(() => {
+const SEO = ({ noIndex = false, settings }) => {
+  const location = useLocation();
+  const isHome = location.pathname === "/";
+  const customTitle = isHome ? settings?.seoTitle : "";
+  const customDescription = isHome ? settings?.seoDescription : "";
+  const customKeywords = isHome ? settings?.seoKeywords : "";
+  const { contactEmail, contactPhone, contactAddress, contactMapUrl } = storeContact(settings);
+
+  useLayoutEffect(() => {
     const isProduct = location.pathname.startsWith("/product/");
     const isProductsPage = location.pathname.startsWith("/products/");
     const isCollectionPage = location.pathname.startsWith("/collection/");
     const isBlog = location.pathname.startsWith("/blog/");
-    const meta = pageMeta[location.pathname] || (isCollectionPage
+    const meta = pageMeta[location.pathname.replace(/\/+$/, "") || "/"] || (isCollectionPage
       ? pageMeta["/collection"]
       : isProductsPage
       ? pageMeta["/products"]
@@ -45,15 +64,13 @@ const SEO = ({ noIndex = false }) => {
     const canonicalUrl = `${siteUrl}${routePath}${location.search}`;
     const keywords = "Shivexa Lighting, chandeliers in Delhi, decorative lighting, hanging lights, LED mirror lights";
 
-    document.title = meta.title;
-    setMeta('meta[name="description"]', ["name", "description"], meta.description);
-    setMeta('meta[property="og:title"]', ["property", "og:title"], meta.title);
-    setMeta('meta[property="og:description"]', ["property", "og:description"], meta.description);
+    applyPageMeta({
+      title: noIndex ? "Shivexa Lighting Admin" : customTitle || meta.title,
+      description: customDescription || meta.description,
+      keywords: customKeywords || keywords,
+    });
     setMeta('meta[property="og:url"]', ["property", "og:url"], canonicalUrl);
     setMeta('meta[name="twitter:card"]', ["name", "twitter:card"], "summary");
-    setMeta('meta[name="twitter:title"]', ["name", "twitter:title"], meta.title);
-    setMeta('meta[name="twitter:description"]', ["name", "twitter:description"], meta.description);
-    setMeta('meta[name="keywords"]', ["name", "keywords"], keywords);
     setMeta('meta[name="robots"]', ["name", "robots"], noIndex ? "noindex, nofollow" : "index, follow");
     let canonical = document.head.querySelector('link[rel="canonical"]');
     if (!canonical) {
@@ -62,7 +79,10 @@ const SEO = ({ noIndex = false }) => {
       document.head.appendChild(canonical);
     }
     canonical.setAttribute("href", canonicalUrl);
+  }, [location.pathname, location.search, noIndex, customTitle, customDescription, customKeywords]);
 
+  useLayoutEffect(() => {
+    const siteUrl = (import.meta.env.VITE_SITE_URL || window.location.origin).replace(/\/$/, "");
     const structuredDataId = "shivexa-local-business-schema";
     document.getElementById(structuredDataId)?.remove();
     if (!noIndex) {
@@ -76,21 +96,19 @@ const SEO = ({ noIndex = false }) => {
         url: siteUrl,
         logo: `${siteUrl}/shivexa-lighting-logo.png`,
         image: `${siteUrl}/shivexa-lighting-logo.png`,
-        email: "roysakshi037@gmail.com",
-        telephone: "+91-7428-277-019",
+        email: contactEmail,
+        telephone: contactPhone,
         address: {
           "@type": "PostalAddress",
-          streetAddress: "4A, 21, Tilak Nagar",
-          addressLocality: "Delhi",
-          postalCode: "110018",
+          streetAddress: contactAddress,
           addressCountry: "IN",
         },
-        hasMap: "https://maps.app.goo.gl/PC8B2rEH3dyBRkf29",
+        hasMap: contactMapUrl,
         description: "Premium chandeliers, hanging lights, LED mirror lights, wall lights, and decorative lighting in Delhi.",
       });
       document.head.appendChild(structuredData);
     }
-  }, [location.pathname, location.search, noIndex]);
+  }, [noIndex, contactEmail, contactPhone, contactAddress, contactMapUrl]);
 
   return null;
 };

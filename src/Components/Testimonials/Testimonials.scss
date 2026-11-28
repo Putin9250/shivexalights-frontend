@@ -71,7 +71,7 @@ $shadow-luxury: 0 12px 30px rgba(0, 0, 0, 0.05);
     gap: 18px;
     overflow-x: auto;
     padding: 4px 2px 14px;
-    scroll-snap-type: x mandatory;
+    scroll-snap-type: x proximity;
     scroll-behavior: smooth;
     scrollbar-width: thin;
     scrollbar-color: $gold transparent;

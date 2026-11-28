@@ -8,6 +8,9 @@ export default defineConfig({
   build: {
     rollupOptions: {
       input: {
+        "delivery": resolve(__dirname, "delivery/index.html"),
+        "returns": resolve(__dirname, "returns/index.html"),
+        "lighting-size-guide": resolve(__dirname, "lighting-size-guide/index.html"),
         home: resolve(__dirname, 'index.html'),
         collection: resolve(__dirname, 'collection/index.html'),
         about: resolve(__dirname, 'about/index.html'),

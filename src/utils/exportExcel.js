@@ -2,6 +2,7 @@ import * as XLSX from "xlsx";
 
 const productColumns = [
   "Title", "Description", "Price", "Old Price", "Stock", "Categories",
+  "Meta title", "Meta description", "Meta keywords",
   "Image 1 URL", "Image 2 URL", "Image 3 URL", "Image 4 URL", "Sizes",
   "New Arrival", "Featured", "Trending", "Recommended Products (IDs or titles)",
 ];
@@ -68,6 +69,9 @@ export const downloadProductImportTemplate = () => {
     ["Column", "How to fill it"],
     ["Title", "Required. Product name."],
     ["Description", "Optional product description."],
+    ["Meta title", "Optional search title (up to 120 characters)."],
+    ["Meta description", "Optional search description (up to 320 characters)."],
+    ["Meta keywords", "Optional comma-separated keywords (up to 500 characters)."],
     ["Price", "Required. Numeric price, without currency symbols preferred."],
     ["Old Price", "Optional original price."],
     ["Stock", "Whole-product stock. Use 0 when unavailable."],
@@ -107,6 +111,9 @@ export const readProductImportFile = async (file) => {
       payload: {
         title,
         description: String(getCell(row, ["description"]) || "").trim(),
+        seoTitle: String(getCell(row, ["meta title"]) || "").trim(),
+        seoDescription: String(getCell(row, ["meta description"]) || "").trim(),
+        seoKeywords: String(getCell(row, ["meta keywords"]) || "").trim(),
         price,
         oldPrice: (() => { const value = getCell(row, ["old price", "oldprice"]); return value === "" ? undefined : asNumber(value); })(),
         stock: asNumber(getCell(row, ["stock"])),

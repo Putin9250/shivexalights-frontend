@@ -1,0 +1,11 @@
+.shopping-guide { max-width: 1080px; margin: auto; padding: clamp(24px,5vw,72px) 22px;
+  a { color: #624819; text-decoration: none; font-weight: 600; }
+  header { padding: 24px 0; border-bottom: 1px solid #dbd2c3; }
+  h1 { margin: 0; font-size: clamp(2rem,4vw,3.4rem); }
+  p { max-width: 65ch; line-height: 1.65; }
+  .guide-layout { display: grid; grid-template-columns: minmax(0,2fr) minmax(200px,1fr); gap: 6%; align-items: start; }
+  section { padding: 18px 0; border-bottom: 1px solid #ece7de; }
+  h2 { margin: 0; font-size: 1.35rem; }
+  aside { margin-top: 18px; padding: 22px; background: #f8f5ef; display: grid; gap: 12px; }
+  @media(max-width:700px){ .guide-layout { display:block; } }
+}

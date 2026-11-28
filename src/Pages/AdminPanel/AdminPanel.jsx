@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import axios from "axios";
+import { FiGrid, FiShoppingBag, FiBox, FiPlus, FiFileText, FiEdit3, FiStar, FiMail, FiLogOut, FiMenu, FiExternalLink, FiSliders } from "react-icons/fi";
 import {
   downloadProductImportTemplate,
   exportRowsToExcel,
@@ -9,8 +10,30 @@ import {
 import BrandLogo from "../../../Images/shivexa-lighting-logo.png";
 import { API_URL } from "../../config/api";
 import "./AdminPanel.scss";
+import "./AdminWorkspace.scss";
+import StorefrontSettings from "./StorefrontSettings";
+import MetaFields, { metaFields } from "./MetaFields";
+import { samples } from "./adminSampleData";
+import AdminAnalytics from "./AdminAnalytics";
 
 const API = API_URL;
+const navGroups = [
+  { label: "Workspace", items: [["dashboard", "Overview", FiGrid], ["orders", "Orders", FiShoppingBag]] },
+  { label: "Catalog", items: [["products", "Products", FiBox], ["add", "Add product", FiPlus]] },
+  { label: "Content", items: [["storefront", "Storefront", FiSliders], ["seo", "SEO", FiSliders], ["blog", "Blog posts", FiFileText], ["blog-editor", "Blog editor", FiEdit3], ["testimonials", "Testimonials", FiStar], ["newsletter", "Subscribers", FiMail]] },
+];
+const tabDescriptions = {
+  orders: "Review customer orders and update fulfillment status.",
+  products: "Find products, review categories and export your catalog.",
+  add: "Add one product or import several from a spreadsheet.",
+  storefront: "Manage the announcement, homepage hero and visible sections.",
+  seo: "Control the homepage title, description and keywords.",
+  blog: "Manage published articles and drafts.",
+  "blog-editor": "Write and prepare articles for the lighting journal.",
+  testimonials: "Manage the reviews displayed on the storefront.",
+  newsletter: "Find, remove or export newsletter subscribers.",
+};
+const missingMeta = (product) => !product.seoTitle?.trim() || !product.seoDescription?.trim();
 
 // ─── Icons ────────────────────────────────────────────────────────────────────
 const Icon = ({ name }) => {
@@ -34,11 +57,11 @@ const Icon = ({ name }) => {
 };
 
 // ─── Stats Card ───────────────────────────────────────────────────────────────
-const StatCard = ({ label, value, color }) => (
-  <div className="stat-card" style={{ "--accent": color }}>
+const StatCard = ({ label, value, onClick }) => (
+  <button type="button" className="stat-card" onClick={onClick}>
     <span className="stat-value">{value}</span>
     <span className="stat-label">{label}</span>
-  </div>
+  </button>
 );
 
 // ─── Main Component ───────────────────────────────────────────────────────────
@@ -57,7 +80,7 @@ const AdminPanel = () => {
   const [activeTab, setActiveTab] = useState(
     () => new URLSearchParams(location.search).get("tab") || "dashboard",
   );
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(() => !window.matchMedia("(max-width: 800px)").matches);
   const [message, setMessage] = useState({ type: "", text: "" });
   const [loading, setLoading] = useState(false);
 
@@ -71,6 +94,12 @@ const AdminPanel = () => {
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [productDraft, setProductDraft] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
+  const [productCategory, setProductCategory] = useState("");
+  const [menuQuery, setMenuQuery] = useState("");
+  const [seoOnly, setSeoOnly] = useState(false);
+  const [blogQuery, setBlogQuery] = useState("");
+  const [blogAccessKey, setBlogAccessKey] = useState("");
+  const [testimonialQuery, setTestimonialQuery] = useState("");
   const [orderSearch, setOrderSearch] = useState("");
   const [orderStatusFilter, setOrderStatusFilter] = useState("all");
   const [subscriberSearch, setSubscriberSearch] = useState("");
@@ -103,7 +132,9 @@ const AdminPanel = () => {
   const [importingProducts, setImportingProducts] = useState(false);
 
   // Blog form
+  const [blogProductSearch, setBlogProductSearch] = useState("");
   const emptyBlog = {
+    relatedProducts: [],
     title: "",
     slug: "",
     excerpt: "",
@@ -136,6 +167,8 @@ const AdminPanel = () => {
   }, [location.search]);
 
   const goToTab = (tab) => {
+    setActiveTab(tab);
+    if (window.matchMedia("(max-width: 800px)").matches) setSidebarOpen(false);
     navigate({
       pathname: "/admin",
       search: tab === "dashboard" ? "" : `?tab=${tab}`,
@@ -158,6 +191,8 @@ const AdminPanel = () => {
   const handleLogout = () => {
     sessionStorage.removeItem("shivexa_admin_authorized");
     setIsAuthorized(false);
+    setBlogAccessKey("");
+    setBlogs([]);
   };
 
   const notify = (type, text) => {
@@ -180,8 +215,13 @@ const AdminPanel = () => {
   const fetchProducts = useCallback(async () => {
     setLoading(true);
     try {
-      const r = await axios.get(`${API}/products?limit=1000`);
-      setProducts(r.data?.products || r.data || []);
+      const first = (await axios.get(`${API}/products?limit=100&page=1`)).data;
+      const items = Array.isArray(first) ? first : [...first.products];
+      for (let page = 2; page <= first.totalPages; page += 1) {
+        const { data } = await axios.get(`${API}/products?limit=100&page=${page}`);
+        items.push(...data.products);
+      }
+      setProducts([...new Map(items.map((item) => [item._id, item])).values()]);
     } catch {
       notify("error", "Failed to load products");
     }
@@ -198,6 +238,23 @@ const AdminPanel = () => {
     }
     setLoading(false);
   }, []);
+
+  const loadBlogDrafts = async (event) => {
+    event.preventDefault();
+    setLoading(true);
+    try {
+      const { data } = await axios.get(`${API}/admin/blogs`, {
+        headers: { Authorization: `Bearer ${blogAccessKey.trim()}` },
+      });
+      setBlogs(data);
+      setBlogAccessKey("");
+      notify("success", "Published posts and drafts loaded");
+    } catch (error) {
+      notify("error", error.response?.data?.error || "Could not load drafts");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const fetchTestimonials = useCallback(async () => {
     setLoading(true);
@@ -231,7 +288,7 @@ const AdminPanel = () => {
       fetchSubscribers();
     }
     if (activeTab === "orders") fetchOrders();
-    if (["products", "add", "product-detail"].includes(activeTab))
+    if (["products", "add", "product-detail", "blog-editor"].includes(activeTab))
       fetchProducts();
     if (activeTab === "blog") fetchBlogs();
     if (activeTab === "testimonials") fetchTestimonials();
@@ -312,6 +369,7 @@ const AdminPanel = () => {
     const payload = {
       title: productDraft.title,
       description: productDraft.description || "",
+      ...Object.fromEntries(metaFields.map(([key]) => [key, productDraft[key] || ""])),
       price: Number(productDraft.price),
       oldPrice: productDraft.oldPrice
         ? Number(productDraft.oldPrice)
@@ -388,7 +446,7 @@ const AdminPanel = () => {
       setSizeRows([{ name: "", price: "", stock: "" }]);
       setNewProductRecommendations([]);
       notify("success", "Product added successfully!");
-      setActiveTab("products");
+      goToTab("products");
     } catch {
       notify("error", "Failed to add product");
     }
@@ -488,11 +546,12 @@ const AdminPanel = () => {
   setEditingBlog(blog._id);
   setBlogForm({
     ...blog,
+    relatedProducts: blog.relatedProducts || [],
     tags: (blog.tags || []).join(", "),
     seoTitle: blog.seoTitle || "",
     seoDescription: blog.seoDescription || "",
   });
-  setActiveTab("blog-editor");
+  goToTab("blog-editor");
 };
 
   const deleteBlog = async (id) => {
@@ -546,13 +605,20 @@ const AdminPanel = () => {
   };
 
   // ─── Helpers ──────────────────────────────────────────────────────────────
-  const filteredProducts = products.filter(
-    (p) =>
-      p.title?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      p._id?.toLowerCase().includes(searchTerm.toLowerCase()),
-  );
+  const productCategories = [...new Set([...products, ...samples.products].flatMap((product) =>
+    (product.categories || []).map((category) => category.trim()).filter(Boolean)))].sort();
+  const filteredProducts = [...products, ...samples.products].filter((product) => {
+    const query = searchTerm.trim().toLowerCase();
+    const matchesQuery = [product.title, product._id].some((value) => value?.toLowerCase().includes(query));
+    return matchesQuery && (!seoOnly || missingMeta(product)) && (!productCategory ||
+      product.categories?.some((category) => category.trim() === productCategory));
+  });
+  const visibleBlogs = [...blogs, ...samples.blogs].filter((blog) => [blog.title, blog.slug, blog.author]
+    .some((value) => value?.toLowerCase().includes(blogQuery.trim().toLowerCase())));
+  const visibleTestimonials = [...testimonials, ...samples.testimonials].filter((review) => [review.name, review.role, review.comment]
+    .some((value) => value?.toLowerCase().includes(testimonialQuery.trim().toLowerCase())));
 
-  const filteredOrders = orders.filter((order) => {
+  const filteredOrders = [...orders, ...samples.orders].filter((order) => {
     const needle = orderSearch.toLowerCase();
     const matchesSearch =
       !needle ||
@@ -565,7 +631,7 @@ const AdminPanel = () => {
     return matchesSearch && matchesStatus;
   });
 
-  const filteredSubscribers = subscribers.filter((subscriber) =>
+  const filteredSubscribers = [...subscribers, ...samples.subscribers].filter((subscriber) =>
     subscriber.email?.toLowerCase().includes(subscriberSearch.toLowerCase()),
   );
 
@@ -573,7 +639,7 @@ const AdminPanel = () => {
     const didExport = exportRowsToExcel({
       fileName: "shivexa-orders",
       sheetName: "Orders",
-      rows: filteredOrders.map((order) => ({
+      rows: filteredOrders.filter((row) => !row.sample).map((order) => ({
         "Order ID": `ORD-${order._id?.slice(-6) || ""}`,
         "Placed on": formatDate(order.createdAt),
         Status: order.orderStatus || "Paid",
@@ -600,11 +666,14 @@ const AdminPanel = () => {
     const didExport = exportRowsToExcel({
       fileName: "shivexa-products",
       sheetName: "Products",
-      rows: filteredProducts.map((product) => ({
+      rows: filteredProducts.filter((row) => !row.sample).map((product) => ({
         Title: product.title || "",
         Description: product.description || "",
         Price: Number(product.price || 0),
         "Old price": Number(product.oldPrice || 0),
+        "Meta title": product.seoTitle || "",
+        "Meta description": product.seoDescription || "",
+        "Meta keywords": product.seoKeywords || "",
         Stock: product.stock ?? "",
         Categories: (product.categories || []).join(", "),
         "Image 1 URL": product.img || "",
@@ -634,7 +703,7 @@ const AdminPanel = () => {
     const didExport = exportRowsToExcel({
       fileName: "shivexa-client-feedback",
       sheetName: "Client Feedback",
-      rows: testimonials.map((testimonial) => ({
+      rows: visibleTestimonials.filter((row) => !row.sample).map((testimonial) => ({
         Name: testimonial.name || "",
         Role: testimonial.role || "",
         Rating: testimonial.rating || "",
@@ -650,7 +719,7 @@ const AdminPanel = () => {
     const didExport = exportRowsToExcel({
       fileName: "shivexa-newsletter-subscribers",
       sheetName: "Subscribers",
-      rows: filteredSubscribers.map((subscriber) => ({
+      rows: filteredSubscribers.filter((row) => !row.sample).map((subscriber) => ({
         Email: subscriber.email || "",
         "Subscribed on": formatDate(
           subscriber.subscribedAt || subscriber.createdAt,
@@ -712,52 +781,58 @@ const AdminPanel = () => {
   }
 
   // ─── Sidebar nav items ────────────────────────────────────────────────────
-  const navItems = [
-    { id: "dashboard", label: "Dashboard", icon: "dashboard" },
-    { id: "orders", label: "Orders", icon: "orders" },
-    { id: "products", label: "Products", icon: "products" },
-    { id: "add", label: "Add Product", icon: "add" },
-    { id: "blog", label: "Blog Manager", icon: "blog" },
-    { id: "blog-editor", label: "Blog Editor", icon: "edit" },
-    { id: "testimonials", label: "Testimonials", icon: "testimonials" },
-    { id: "newsletter", label: "Newsletter", icon: "newsletter" },
-  ];
+  const currentSection = activeTab === "order-detail" ? "orders" :
+    activeTab === "product-detail" ? "products" : activeTab;
+  const activeLabel = navGroups.flatMap(({ items }) => items)
+    .find(([id]) => id === activeTab)?.[1];
 
   // ─── Dashboard render ─────────────────────────────────────────────────────
   return (
     <div
       className={`admin-dashboard ${sidebarOpen ? "sidebar-open" : "sidebar-closed"}`}
     >
-      {/* Sidebar */}
-      <aside className="admin-sidebar">
-        <div className="sidebar-header">
-          <img className="brand-mark" src={BrandLogo} alt="Shivexa Lighting" />
-          {sidebarOpen && <span className="brand-name">Shivexa Lighting</span>}
-          <button
-            className="toggle-btn"
-            onClick={() => setSidebarOpen((p) => !p)}
-          >
-            {sidebarOpen ? "◀" : "▶"}
-          </button>
+      <header className="admin-topbar">
+        <div className="admin-title">
+          <button className="admin-menu-button" type="button" onClick={() => setSidebarOpen((open) => !open)}
+            aria-label={sidebarOpen ? "Collapse navigation" : "Expand navigation"}
+            aria-expanded={sidebarOpen} aria-controls="admin-navigation"><FiMenu /></button>
+          <img className="admin-top-logo" src={BrandLogo} alt="" />
+          <span className="admin-top-brand">Shivexa Lighting</span>
+          <h2>{activeTab === "order-detail" ? "Order details" :
+            activeTab === "product-detail" ? "Product details" : activeLabel || "Overview"}</h2>
         </div>
+        <a className="admin-store-link" href="/" target="_blank" rel="noreferrer" aria-label="View storefront">
+          <span>View storefront</span><FiExternalLink aria-hidden="true" />
+        </a>
+        {message.text && <div role="status" className={`toast toast-${message.type}`}>{message.text}</div>}
+      </header>
+      <aside className="admin-sidebar">
 
-        <nav className="sidebar-nav">
-          {navItems.map((item) => (
-            <button
-              key={item.id}
-              className={`nav-item ${activeTab === item.id ? "active" : ""}`}
-              onClick={() => goToTab(item.id)}
-              title={item.label}
-            >
-              <Icon name={item.icon} />
-              {sidebarOpen && <span>{item.label}</span>}
-            </button>
-          ))}
+        <nav className="sidebar-nav" id="admin-navigation" aria-label="Admin navigation">
+          {sidebarOpen && <input className="admin-menu-search" type="search" placeholder="Search menu…" aria-label="Search admin menu"
+            value={menuQuery} onChange={(event) => setMenuQuery(event.target.value)} />}
+          {navGroups.map(({ label, items }) => {
+            const visible = sidebarOpen ? items.filter(([, name]) =>
+              name.toLowerCase().includes(menuQuery.trim().toLowerCase())) : items;
+            return visible.length > 0 && (
+            <div className="admin-nav-group" key={label}>
+              {sidebarOpen && <p>{label}</p>}
+              {visible.map(([id, name, NavIcon]) => (
+                <button key={id} className={`nav-item ${currentSection === id ? "active" : ""}`}
+                  onClick={() => goToTab(id)} title={name} aria-label={name}
+                  aria-current={currentSection === id ? "page" : undefined}>
+                  <NavIcon aria-hidden="true" />
+                  {sidebarOpen && <span>{name}</span>}
+                </button>
+              ))}
+            </div>
+            );
+          })}
         </nav>
 
         <div className="sidebar-footer">
-          <button className="nav-item logout-btn" onClick={handleLogout}>
-            <Icon name="logout" />
+          <button className="nav-item logout-btn" onClick={handleLogout} aria-label="Log out" title="Log out">
+            <FiLogOut aria-hidden="true" />
             {sidebarOpen && <span>Log Out</span>}
           </button>
         </div>
@@ -765,55 +840,64 @@ const AdminPanel = () => {
 
       {/* Main Content */}
       <main className="admin-main">
-        {/* Top Bar */}
-        <header className="admin-topbar">
-          <h2>
-            {activeTab === "order-detail"
-              ? "Order details"
-              : activeTab === "product-detail"
-                ? "Product details"
-                : navItems.find((n) => n.id === activeTab)?.label ||
-                  "Dashboard"}
-          </h2>
-          {message.text && (
-            <div className={`toast toast-${message.type}`}>{message.text}</div>
-          )}
-        </header>
 
         <div className="admin-content">
+          {tabDescriptions[activeTab] && <div className="admin-tab-intro">
+            <h3>{activeLabel}</h3><p>{tabDescriptions[activeTab]}</p>
+          </div>}
+          {activeTab === "storefront" && <StorefrontSettings />}
+          {activeTab === "seo" && <StorefrontSettings seo />}
           {/* ── DASHBOARD ── */}
           {activeTab === "dashboard" && (
             <div className="dashboard-view">
+              <section className="admin-overview-header">
+                <div><h3>Store overview</h3><p>{samples.orders.length ? "Local preview includes sample records." : "Manage your catalog, orders and homepage."}</p></div>
+                <button className="btn-primary" onClick={() => goToTab("add")}><FiPlus /> Add product</button>
+              </section>
               <div className="stats-row">
                 <StatCard
                   label="Total Orders"
-                  value={orders.length}
-                  color="#c9a86a"
+                  value={orders.length + samples.orders.length}
+                  onClick={() => goToTab("orders")}
                 />
                 <StatCard
                   label="Total Products"
-                  value={products.length}
-                  color="#4caf50"
+                  value={products.length + samples.products.length}
+                  onClick={() => goToTab("products")}
                 />
                 <StatCard
                   label="Blog Posts"
-                  value={blogs.length}
-                  color="#2196f3"
+                  value={blogs.length + samples.blogs.length}
+                  onClick={() => goToTab("blog")}
                 />
                 <StatCard
                   label="Testimonials"
-                  value={testimonials.length}
-                  color="#9c27b0"
+                  value={testimonials.length + samples.testimonials.length}
+                  onClick={() => goToTab("testimonials")}
                 />
                 <StatCard
-                  label="Newsletter"
-                  value={subscribers.length}
-                  color="#e67e22"
+                  label="Subscribers"
+                  value={subscribers.length + samples.subscribers.length}
+                  onClick={() => goToTab("newsletter")}
                 />
               </div>
 
+              {products.some(missingMeta) && <section className="admin-attention">
+                <div><h3>Needs attention</h3>
+                  <p>{products.filter(missingMeta).length} products use a default meta title or description.</p>
+                </div>
+                <button className="btn-secondary" onClick={() => {
+                  setSearchTerm("");
+                  setProductCategory("");
+                  setSeoOnly(true);
+                  goToTab("products");
+                }}>Review products</button>
+              </section>}
+              <AdminAnalytics orders={[...orders, ...samples.orders]} products={[...products, ...samples.products]} subscribers={[...subscribers, ...samples.subscribers]} />
               <div className="recent-section">
-                <h3>Recent Orders</h3>
+                <div className="admin-recent-heading"><h3>Recent orders</h3>
+                  <button className="btn-secondary" onClick={() => goToTab("orders")}>View all</button>
+                </div>
                 <div className="recent-table">
                   <table>
                     <thead>
@@ -825,7 +909,7 @@ const AdminPanel = () => {
                       </tr>
                     </thead>
                     <tbody>
-                      {orders.slice(0, 5).map((o) => (
+                      {[...orders, ...samples.orders].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).slice(0, 5).map((o) => (
                         <tr key={o._id}>
                           <td>{o.name || o.email}</td>
                           <td>₹{o.totalAmount}</td>
@@ -839,7 +923,7 @@ const AdminPanel = () => {
                           <td>{formatDate(o.createdAt)}</td>
                         </tr>
                       ))}
-                      {orders.length === 0 && (
+                      {orders.length + samples.orders.length === 0 && (
                         <tr>
                           <td colSpan={4} className="empty-row">
                             No orders yet
@@ -904,6 +988,9 @@ const AdminPanel = () => {
                 </div>
               )}
               <div className="orders-grid">
+                {filteredOrders.length > 0 && <div className="admin-list-heading admin-order-columns" aria-hidden="true">
+                  <span>Order / customer</span><span>Total / delivery</span><span>Status and actions</span>
+                </div>}
                 {filteredOrders.map((order) => (
                   <div key={order._id} className="order-card">
                     <div className="order-top">
@@ -934,6 +1021,7 @@ const AdminPanel = () => {
                     </div>
                     <div className="order-actions">
                       <select
+                        disabled={order.sample}
                         value={order.orderStatus || "Paid"}
                         onChange={(e) =>
                           updateOrderStatus(order._id, e.target.value)
@@ -951,13 +1039,15 @@ const AdminPanel = () => {
                       </select>
                       <button
                         className="btn-secondary"
-                        onClick={() => openOrderDetail(order)}
+                        disabled={order.sample}
+                      onClick={() => openOrderDetail(order)}
                       >
                         View details
                       </button>
                       <button
                         className="btn-danger"
-                        onClick={() => deleteOrder(order._id)}
+                        disabled={order.sample}
+                      onClick={() => deleteOrder(order._id)}
                       >
                         Delete
                       </button>
@@ -974,7 +1064,7 @@ const AdminPanel = () => {
               <div className="order-detail-header">
                 <button
                   className="back-button"
-                  onClick={() => setActiveTab("orders")}
+                  onClick={() => goToTab("orders")}
                 >
                   ← Back to orders
                 </button>
@@ -1039,7 +1129,7 @@ const AdminPanel = () => {
                   <h4>Payment</h4>
                   <p>
                     <strong>
-                      {selectedOrder.orderStatus === "COD"
+                      {selectedOrder.orderStatus === "COD" || /^COD_/i.test(selectedOrder.paymentId || "")
                         ? "Cash on Delivery"
                         : "Online payment"}
                     </strong>
@@ -1110,16 +1200,23 @@ const AdminPanel = () => {
                 <input
                   className="search-input"
                   type="text"
-                  placeholder="🔍 Search products by title or ID..."
+                  placeholder="Search products by title or ID…"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                 />
-                {searchTerm && (
+                <select className="filter-select" aria-label="Product category"
+                  value={productCategory} onChange={(event) => setProductCategory(event.target.value)}>
+                  <option value="">All categories</option>
+                  {productCategories.map((category) => <option key={category}>{category}</option>)}
+                </select>
+                <label className="admin-filter-check"><input type="checkbox" checked={seoOnly}
+                  onChange={(event) => setSeoOnly(event.target.checked)} /> Missing custom SEO</label>
+                {(searchTerm || productCategory || seoOnly) && (
                   <button
                     className="btn-secondary"
-                    onClick={() => setSearchTerm("")}
+                    onClick={() => { setSearchTerm(""); setProductCategory(""); setSeoOnly(false); }}
                   >
-                    Clear search
+                    Reset filters
                   </button>
                 )}
                 <button className="btn-secondary" onClick={exportProducts}>
@@ -1127,24 +1224,27 @@ const AdminPanel = () => {
                 </button>
                 <button
                   className="btn-primary"
-                  onClick={() => setActiveTab("add")}
+                  onClick={() => goToTab("add")}
                 >
                   + Add Product
                 </button>
               </div>
               {loading && <div className="loading-bar">Loading...</div>}
               <div className="products-grid">
+                {filteredProducts.length > 0 && <div className="admin-list-heading admin-product-columns" aria-hidden="true">
+                  <span>Product</span><span>Price and stock</span><span>Category and labels</span><span>Actions</span>
+                </div>}
                 {filteredProducts.map((p) => (
                   <div key={p._id} className="product-card-admin">
-                    {p.img && (
-                      <img
-                        src={p.img}
-                        alt={p.title}
-                        className="product-thumb"
-                      />
-                    )}
-                    <div className="product-info">
+                    <div className="admin-product-name">
+                      <span className="admin-product-photo">
+                        <FiBox aria-hidden="true" />
+                        {typeof p.img === "string" && p.img && <img src={p.img} alt="" loading="lazy"
+                          onError={(event) => { event.currentTarget.hidden = true; }} />}
+                      </span>
                       <h4>{p.title}</h4>
+                    </div>
+                    <div className="product-info">
                       <div className="product-meta">
                         <span className="price-tag">₹{p.price}</span>
                         {p.oldPrice && (
@@ -1152,6 +1252,8 @@ const AdminPanel = () => {
                         )}
                         <span className="stock-tag">Stock: {p.stock ?? 0}</span>
                       </div>
+                    </div>
+                    <div className="product-info">
                       <p className="categories">
                         {p.categories?.join(", ") || "—"}
                       </p>
@@ -1165,18 +1267,22 @@ const AdminPanel = () => {
                         )}
                       </div>
                     </div>
-                    <button
+                    <div className="admin-row-actions"><button
                       className="btn-secondary product-view-btn"
+                      disabled={p.sample}
                       onClick={() => openProductDetail(p)}
                     >
                       View & edit
                     </button>
                     <button
                       className="btn-danger icon-btn"
+                      aria-label={`Delete ${p.title}`}
+                      disabled={p.sample}
                       onClick={() => deleteProduct(p._id)}
                     >
-                      🗑
+                      Delete
                     </button>
+                    </div>
                   </div>
                 ))}
                 {filteredProducts.length === 0 && (
@@ -1194,7 +1300,7 @@ const AdminPanel = () => {
                 <div className="product-detail-header">
                   <button
                     className="back-button"
-                    onClick={() => setActiveTab("products")}
+                    onClick={() => goToTab("products")}
                   >
                     ← Back to products
                   </button>
@@ -1309,6 +1415,7 @@ const AdminPanel = () => {
                         />
                       </div>
                     </div>
+                    <MetaFields value={productDraft} onChange={setProductDraft} fallback={productDraft} />
                     <div className="form-section">
                       <div className="recommendation-heading">
                         <div>
@@ -1451,7 +1558,7 @@ const AdminPanel = () => {
                       <button
                         className="btn-secondary"
                         type="button"
-                        onClick={() => setActiveTab("products")}
+                        onClick={() => goToTab("products")}
                       >
                         Cancel
                       </button>
@@ -1562,6 +1669,7 @@ const AdminPanel = () => {
                   </div>
                 </div>
 
+                <MetaFields value={newProduct} onChange={setNewProduct} fallback={newProduct} />
                 <div className="form-section">
                   <div className="recommendation-heading">
                     <div>
@@ -1744,7 +1852,7 @@ const AdminPanel = () => {
                   <button
                     type="button"
                     className="btn-secondary"
-                    onClick={() => setActiveTab("products")}
+                    onClick={() => goToTab("products")}
                   >
                     Cancel
                   </button>
@@ -1757,20 +1865,27 @@ const AdminPanel = () => {
           {activeTab === "blog" && (
             <div className="section-view">
               <div className="section-controls">
-                <h3>{blogs.length} Published Posts</h3>
+                <input type="search" className="search-input" aria-label="Search blog posts" placeholder="Search posts…"
+                  value={blogQuery} onChange={(event) => setBlogQuery(event.target.value)} />
                 <button
                   className="btn-primary"
                   onClick={() => {
                     setEditingBlog(null);
                     setBlogForm(emptyBlog);
-                    setActiveTab("blog-editor");
+                    goToTab("blog-editor");
                   }}
                 >
                   + New Post
                 </button>
               </div>
+              <form className="section-controls" onSubmit={loadBlogDrafts}>
+                <input type="password" className="search-input" aria-label="Storefront settings key"
+                  placeholder="Storefront settings key" required value={blogAccessKey}
+                  onChange={(event) => setBlogAccessKey(event.target.value)} />
+                <button className="btn-secondary" disabled={loading}>Load drafts</button>
+              </form>
               <div className="blogs-list">
-                {blogs.map((blog) => (
+                {visibleBlogs.map((blog) => (
                   <div key={blog._id} className="blog-row">
                     {blog.coverImg && (
                       <img
@@ -1783,26 +1898,28 @@ const AdminPanel = () => {
                       <h4>{blog.title}</h4>
                       <p>{blog.excerpt}</p>
                       <span className="blog-date">
-                        {formatDate(blog.createdAt)}
+                        {blog.isPublished ? "Published" : "Draft"} · {formatDate(blog.createdAt)}
                       </span>
                     </div>
                     <div className="blog-row-actions">
                       <button
                         className="btn-secondary icon-btn"
-                        onClick={() => editBlog(blog)}
+                        disabled={blog.sample}
+                      onClick={() => editBlog(blog)}
                       >
                         ✏️
                       </button>
                       <button
                         className="btn-danger icon-btn"
-                        onClick={() => deleteBlog(blog._id)}
+                        disabled={blog.sample}
+                      onClick={() => deleteBlog(blog._id)}
                       >
                         🗑
                       </button>
                     </div>
                   </div>
                 ))}
-                {blogs.length === 0 && (
+                {visibleBlogs.length === 0 && (
                   <div className="empty-state">
                     No blog posts yet. Create your first post!
                   </div>
@@ -1866,6 +1983,24 @@ const AdminPanel = () => {
                   )}
                 </div>
 
+                <div className="form-section">
+                  <h3>Related products</h3>
+                  <input className="recommendation-search" type="search" aria-label="Find related products"
+                    placeholder="Find a product by name" value={blogProductSearch}
+                    onChange={event => setBlogProductSearch(event.target.value)} />
+                  <div className="recommendation-picker">
+                    {products.filter(p => p.title.toLowerCase().includes(blogProductSearch.trim().toLowerCase())).map(p => {
+                      const checked = blogForm.relatedProducts.includes(p._id);
+                      return <label key={p._id} className={`recommendation-option ${checked ? "selected" : ""}`}>
+                        <input type="checkbox" checked={checked} disabled={!checked && blogForm.relatedProducts.length >= 8}
+                          onChange={() => setBlogForm(form => ({ ...form, relatedProducts: checked
+                            ? form.relatedProducts.filter(id => id !== p._id) : [...form.relatedProducts, p._id] }))} />
+                        {p.title}
+                      </label>;
+                    })}
+                  </div>
+                  <small>{blogForm.relatedProducts.length} of 8 selected</small>
+                </div>
                 <div className="form-section">
                   <h3>Article Content</h3>
                   <p className="form-hint">
@@ -1950,7 +2085,7 @@ const AdminPanel = () => {
                     type="button"
                     className="btn-secondary"
                     onClick={() => {
-                      setActiveTab("blog");
+                      goToTab("blog");
                       setEditingBlog(null);
                     }}
                   >
@@ -2059,7 +2194,10 @@ const AdminPanel = () => {
 
                 <div className="testimonials-list-panel">
                   <div className="list-panel-heading">
-                    <h3>{testimonials.length} Reviews</h3>
+                    <h3>{visibleTestimonials.length} Reviews</h3>
+                    <input className="search-input" type="search" aria-label="Search testimonials"
+                      placeholder="Search testimonials…" value={testimonialQuery}
+                      onChange={(event) => setTestimonialQuery(event.target.value)} />
                     <button
                       className="btn-secondary"
                       onClick={exportTestimonials}
@@ -2067,7 +2205,7 @@ const AdminPanel = () => {
                       Export Excel
                     </button>
                   </div>
-                  {testimonials.map((t) => (
+                  {visibleTestimonials.map((t) => (
                     <div key={t._id} className="testimonial-admin-card">
                       <div className="t-header">
                         {t.avatar ? (
@@ -2092,13 +2230,14 @@ const AdminPanel = () => {
                       <p className="t-comment">"{t.comment}"</p>
                       <button
                         className="btn-danger icon-btn"
-                        onClick={() => deleteTestimonial(t._id)}
+                        disabled={t.sample}
+                      onClick={() => deleteTestimonial(t._id)}
                       >
                         🗑 Delete
                       </button>
                     </div>
                   ))}
-                  {testimonials.length === 0 && (
+                  {visibleTestimonials.length === 0 && (
                     <div className="empty-state">No testimonials yet.</div>
                   )}
                 </div>
@@ -2169,7 +2308,8 @@ const AdminPanel = () => {
                         <td>
                           <button
                             className="btn-danger icon-btn"
-                            onClick={() => deleteSubscriber(subscriber._id)}
+                            disabled={subscriber.sample}
+                      onClick={() => deleteSubscriber(subscriber._id)}
                           >
                             Remove
                           </button>

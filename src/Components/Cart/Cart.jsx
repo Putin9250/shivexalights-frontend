@@ -8,7 +8,7 @@ import "./Cart.scss";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import ShoppingBagOutlinedIcon from "@mui/icons-material/ShoppingBagOutlined";
 
-const Cart = ({ onClose }) => {
+const Cart = ({ onClose, closing }) => {
   const cartRef = useRef();
   const navigate = useNavigate();
   const dispatch = useDispatch();
@@ -56,7 +56,7 @@ const Cart = ({ onClose }) => {
 
   return (
     <div className="cart-overlay">
-      <div className="cart-container" ref={cartRef}>
+      <div className={`cart-container ${closing ? "is-closing" : ""}`} ref={cartRef}>
         <div className="cart-header">
           <h2>
             <ShoppingBagOutlinedIcon /> Your Cart ({products.length})

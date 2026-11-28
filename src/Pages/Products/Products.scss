@@ -11,6 +11,11 @@ $border-light: #e8e2d8;
 $shadow: 0 8px 20px rgba(0, 0, 0, 0.02);
 $transition: 0.25s ease;
 
+.products-page-background {
+  width: 100%;
+  background: $ivory;
+}
+
 .products-page {
   display: flex;
   gap: 2.5rem;
@@ -238,7 +243,7 @@ $transition: 0.25s ease;
   // ── OVERRIDE LIST GRID (5 columns on large screens, 3 on tablet, 2 on mobile) ──
   .list {
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
     gap: 1.5rem;
 
     @media (max-width: 1024px) {
@@ -412,4 +417,23 @@ $transition: 0.25s ease;
   padding: 4rem;
   font-size: 1rem;
   color: $text-light;
+}
+
+.products-loading-spinner {
+  display: block;
+  width: 28px;
+  height: 28px;
+  margin: 0 auto 1rem;
+  border: 2px solid $border-light;
+  border-top-color: $gold;
+  border-radius: 50%;
+  animation: products-loading-spin 0.8s linear infinite;
+}
+
+@keyframes products-loading-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .products-loading-spinner { animation: none; }
 }

@@ -1,14 +1,30 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useSelector, useDispatch } from "react-redux";
 import { toggleWishlist } from "../../redux/wishlistReducer";
+import makeRequest from "../../makeRequest";
 import "./Wishlist.scss";
 
 // Icons
 import FavoriteBorderOutlinedIcon from "@mui/icons-material/FavoriteBorderOutlined";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 
-const Wishlist = ({ onClose }) => {
+function WishlistDescription({ item }) {
+  const [loaded, setLoaded] = useState("");
+  const id = item._id || item.id;
+  useEffect(() => {
+    if (!id || item.description !== undefined) return;
+    const controller = new AbortController();
+    makeRequest.get("/products/" + encodeURIComponent(id), { signal: controller.signal })
+      .then(({ data }) => { if (!controller.signal.aborted) setLoaded(data.description || ""); })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [id, item.description]);
+  const description = item.description || loaded;
+  return description ? <p className="wishlist-description">{description}</p> : null;
+}
+
+const Wishlist = ({ onClose, closing }) => {
   const wishlistRef = useRef();
   const wishlist = useSelector((state) => state.wishlist.products);
   const dispatch = useDispatch();
@@ -25,7 +41,7 @@ const Wishlist = ({ onClose }) => {
 
   return (
     <div className="wishlist-overlay">
-      <div className="wishlist-container" ref={wishlistRef}>
+      <div className={`wishlist-container ${closing ? "is-closing" : ""}`} ref={wishlistRef}>
         <div className="wishlist-header">
           <h2>
             <FavoriteBorderOutlinedIcon /> My Wishlist ({wishlist.length})
@@ -44,7 +60,7 @@ const Wishlist = ({ onClose }) => {
             </div>
           ) : (
             wishlist.map((item) => (
-              <div className="wishlist-item" key={item.id}>
+              <div className="wishlist-item" key={item._id || item.id}>
                 <Link
                   to={`/product/${item._id || item.id}`}
                   onClick={onClose}
@@ -60,6 +76,7 @@ const Wishlist = ({ onClose }) => {
                   >
                     {item.title}
                   </Link>
+                  <WishlistDescription item={item} />
                   <p className="item-price">₹{item.price}</p>
                 </div>
                 <DeleteOutlineIcon

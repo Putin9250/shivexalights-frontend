@@ -1,0 +1,56 @@
+{
+  "delivery": {
+    "title": "Shipping & delivery",
+    "description": "Check delivery coverage in New Delhi, estimated timing and how to ask about another location.",
+    "sections": [
+      [
+        "Where we deliver",
+        "We deliver in New Delhi. For another location, share your PIN code and the product you’re interested in with our team before placing an order."
+      ],
+      [
+        "Cost and timing",
+        "Our product pages list free shipping and an estimated delivery time of 3–5 days. If your installation is scheduled for a particular date, contact us to confirm timing for your fixture."
+      ],
+      [
+        "After placing an order",
+        "Open My orders to review your purchase. Include your order number when asking about a delivery."
+      ]
+    ]
+  },
+  "returns": {
+    "title": "Returns & order support",
+    "description": "Find the seven-day return information and the details to send when you need help with an order.",
+    "sections": [
+      [
+        "Request a return",
+        "Our product pages list a 7-day return policy. Contact our team promptly with your order number and the item you want to return so we can confirm eligibility and next steps."
+      ],
+      [
+        "If a fixture arrives damaged",
+        "Take a photo of the fixture and its packaging. Describe the problem when you contact us and keep the packaging while the team reviews your request."
+      ],
+      [
+        "Find your purchase",
+        "Use My orders to look up the product, size and order details. Ask the team for return instructions before sending a fixture back."
+      ]
+    ]
+  },
+  "lighting-size-guide": {
+    "title": "Lighting size guide",
+    "description": "Measure your space and compare fixture sizes before choosing a chandelier, pendant or wall light.",
+    "sections": [
+      [
+        "Measure the space",
+        "Record your ceiling height and the width of the table, mirror or room where the light will go. For a hanging fixture, measure the available drop as well as the width."
+      ],
+      [
+        "Compare the fixture",
+        "Mark out the fixture’s width with tape or paper. Check how it looks from the doorway and whether nearby doors or cabinets have room to open."
+      ],
+      [
+        "Choose a size",
+        "When a product offers sizes, select a size to see its price and available quantity. If a dimension is missing, send the product name and your measurements to our team before ordering."
+      ]
+    ]
+  }
+}

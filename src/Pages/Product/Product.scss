@@ -332,7 +332,7 @@
       a {
         color: #b98d3e;
         font-weight: 600;
-        text-decoration: underline;
+        text-decoration: none;
       }
     }
   }
@@ -501,3 +501,6 @@
   font-size: 1.2rem;
   color: #c9a86a;
 }
+
+.product-help-links { display:flex; flex-wrap:wrap; gap:8px 18px; margin:12px 0; font-size:.9rem; }
+.product-help-links a { color:#694f24; text-decoration:none; text-underline-offset:3px; }

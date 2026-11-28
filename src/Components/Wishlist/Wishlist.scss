@@ -206,3 +206,17 @@
     max-width: 100vw;
   }
 }
+.wishlist-item .item-details { min-width: 0; }
+.wishlist-item .wishlist-description {
+  margin: 4px 0; font-size: .85rem; line-height: 1.45; color: #625e58;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  overflow: hidden; overflow-wrap: anywhere;
+}
+
+.wishlist-overlay { animation: drawerFadeOut .3s ease both; }
+.wishlist-overlay:has(.wishlist-container:not(.is-closing)) { animation: drawerFadeIn .24s ease both; }
+.wishlist-container { animation: none; transform: translateX(0); transition: transform .3s cubic-bezier(.4,0,.2,1); will-change: transform; }
+.wishlist-container.is-closing { transform: translateX(100%); }
+@keyframes drawerFadeIn { from { opacity: 0 } to { opacity: 1 } }
+@keyframes drawerFadeOut { to { opacity: 0 } }
+@media (prefers-reduced-motion: reduce) { .wishlist-container { transition-duration: .01ms; } }

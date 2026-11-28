@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useEffect } from "react";
+import React, { lazy, Suspense, useEffect, useState } from "react";
 import { createBrowserRouter, RouterProvider, Outlet } from "react-router-dom";
 import Navbar from "./Components/Navbar/Navbar";
 import Footer from "./Components/Footer/Footer";
@@ -11,6 +11,8 @@ import { API_URL } from "./config/api";
 import "./App.scss";
 
 // ── Lazy‑load all pages ──────────────────────────────────────────────────
+import guides from "./config/shoppingGuides.json";
+const ShoppingGuide = lazy(() => import("./Pages/ShoppingGuide/ShoppingGuide"));
 const Home = lazy(() => import("./Pages/Home/Home"));
 const Product = lazy(() => import("./Pages/Product/Product"));
 const Products = lazy(() => import("./Pages/Products/Products"));
@@ -66,19 +68,26 @@ const warmUpBackend = () => {
 
 // ── Public layout (Navbar + Footer) ──────────────────────────────────────
 const Layout = () => {
+  const [settings, setSettings] = useState({});
   ScrollToTop();
   useEffect(() => {
     warmUpBackend();
+    const controller = new AbortController();
+    fetch(`${API_URL}/storefront-settings`, { signal: controller.signal })
+      .then((response) => response.ok ? response.json() : {})
+      .then(setSettings)
+      .catch(() => {});
+    return () => controller.abort();
   }, []);
   return (
     <div className="app">
-      <SEO />
-      <Navbar />
+      <SEO settings={settings} />
+      <Navbar settings={settings} />
       <Suspense fallback={<PageLoader />}>
-        <Outlet />
+        <Outlet context={settings} />
       </Suspense>
-      <Footer />
-      <FloatingActions />
+      <Footer settings={settings} />
+      <FloatingActions settings={settings} />
     </div>
   );
 };
@@ -101,6 +110,7 @@ const router = createBrowserRouter([
     element: <Layout />,
     children: [
       { index: true, element: <Home /> },
+      ...Object.keys(guides).map(slug => ({ path: slug, element: <ShoppingGuide slug={slug} /> })),
       { path: "collection", element: <Products /> },
       { path: "collection/:id", element: <Products /> },
       { path: "products", element: <Products /> },

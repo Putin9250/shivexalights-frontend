@@ -104,10 +104,8 @@ const trendingProducts = data?.products?.filter((item) => item.isTrending) || []
     );
   }
 
-  if (error)
-    return (
-      <div className="trending-error">Unable to load trending products.</div>
-    );
+  // Keep the homepage flowing if no trending collection is configured yet.
+  if (error) return null;
   if (trendingProducts.length === 0) return null;
 
   return (
@@ -153,7 +151,7 @@ const trendingProducts = data?.products?.filter((item) => item.isTrending) || []
                     ) : (
                       <ShoppingCartOutlinedIcon />
                     )}
-                    <span>{inCart ? "Added" : "Add to Cart"}</span>
+                    <span>{inCart ? "Added" : "Add"}</span>
                   </button>
                   <button
                     className={`btn-wishlist ${inWishlist ? "active" : ""}`}

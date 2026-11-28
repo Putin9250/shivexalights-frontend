@@ -1,400 +1,52 @@
-// ============================================
-//  VARIABLES (adjust to your theme)
-// ============================================
-$primary: #4361ee;
-$primary-hover: #3a56d4;
-$text-dark: #1e293b;
-$text-muted: #64748b;
-$bg-light: #f8fafc;
-$border-light: #e2e8f0;
-$shadow-sm: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.02);
-$shadow-hover: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+.purchase-history {
+  max-width: 960px; margin: auto; padding: clamp(24px,5vw,64px) 18px; color: #302b25;
+  .purchase-heading, .purchase-receipt header, .purchase-receipt footer { display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; }
+  .purchase-heading { border-bottom:1px solid #d9d1c5; padding-bottom:16px; margin-bottom:20px; }
+  h1 { margin:0; font-size:clamp(2rem,4vw,3rem); }
+  h2 { margin:0; font-size:1.35rem; }
+  a { color:#725324; }
+  .purchase-state { display:flex; align-items:flex-start; gap:18px; background:#f8f5ef; padding:clamp(20px,4vw,42px); border-radius:10px; }
+  .purchase-state > svg { flex:none; width:26px; height:26px; color:#886938; }
+  .purchase-state p { margin:8px 0 18px; line-height:1.55; }
+  button,.purchase-action { display:inline-block; background:#403325; color:white; padding:11px 22px; font:inherit; border:0; border-radius:5px; cursor:pointer; }
 
-$status-paid: #10b981;
-$status-cod: #f59e0b;
-$status-processing: #fcd34d;
-$status-shipped: #3b82f6;
-$status-out: #8b5cf6;
-$status-delivered: #10b981;
-$status-cancelled: #ef4444;
-
-// ============================================
-//  MAIN LAYOUT
-// ============================================
-.orders {
-  max-width: 1300px;
-  margin: 0 auto;
-  padding: 2rem 1.5rem;
-  min-height: 100vh;
-  background: #fff;
-
-  h1 {
-    font-size: 2rem;
-    font-weight: 700;
-    margin-bottom: 2rem;
-    color: $text-dark;
-    position: relative;
-    display: inline-block;
-
-    &::after {
-      content: '';
-      position: absolute;
-      bottom: -0.5rem;
-      left: 0;
-      width: 4rem;
-      height: 0.25rem;
-      background: $primary;
-      border-radius: 2rem;
-    }
+  .purchase-receipt { margin: 18px 0; border: 1px solid #ded8cf; border-radius: 12px; overflow: hidden; font-family: Inter, system-ui, sans-serif; }
+  .purchase-receipt header { padding: 16px 20px; background: #f8f5ef; }
+  .purchase-receipt h2 { font: 600 1.1rem/1.4 Inter,system-ui,sans-serif; margin-top: 3px; }
+  time, small, dt { color: #665e54; font-size: .82rem; }
+  .purchase-status { background: #ebe4d8; color: #514433; font-size: .8rem; padding: 5px 10px; border-radius: 16px; text-transform: capitalize; }
+  .purchase-status[data-status=delivered] { background:#e5efe7; color:#31553c; }
+  .purchase-status[data-status=cancelled] { background:#f4e5e1; color:#824339; }
+  ul { padding: 0 20px; margin: 0; list-style: none; }
+  li { display: grid; grid-template-columns: 72px minmax(0,1fr); gap: 16px; padding: 16px 0; align-items:center; }
+  li + li { border-top: 1px solid #eee9e2; }
+  .purchase-photo { position:relative; display:grid; place-items:center; aspect-ratio:1; background:#f3efe9; border-radius:8px; overflow:hidden; }
+  img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+  .purchase-item-copy { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 16px; align-items:center; overflow-wrap:anywhere; }
+  .purchase-item-copy a { color:#342d26; font-weight:550; line-height:1.4; }
+  .purchase-item-copy small { grid-column:1; }
+  .purchase-item-copy b { grid-column:2; grid-row:1/3; font-size:.95rem; }
+  .purchase-total, .purchase-delivery { padding:14px 20px; border-top:1px solid #e9e3da; }
+  .purchase-total { display:flex; justify-content:space-between; align-items:baseline; }
+  summary { display:flex; justify-content:space-between; align-items:center; cursor:pointer; font-size:.9rem; font-weight:550; }
+  summary::-webkit-details-marker { display:none; }
+  summary::after { content:"+"; font-size:1.15rem; }
+  details[open] summary::after { content:"−"; }
+  dl { display:grid; grid-template-columns:repeat(auto-fit,minmax(155px,1fr)); gap:14px; margin:16px 0 0; }
+  dd { margin:3px 0 0; overflow-wrap:anywhere; font-size:.9rem; }
+  @media(max-width:550px) {
+    .purchase-receipt header,.purchase-total,.purchase-delivery { padding:12px 14px; }
+    ul { padding-inline:14px; }
+    li { gap:12px; }
+    .purchase-item-copy { grid-template-columns:1fr; }
+    .purchase-item-copy b { grid-column:1; grid-row:auto; }
+    .purchase-state { gap:10px; }
   }
 }
 
-// ============================================
-//  AUTH / EMPTY / LOADING STATES
-// ============================================
-.orders-auth,
-.orders-empty,
-.orders-loading {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  min-height: 60vh;
-  padding: 2rem;
-
-  h2 {
-    font-size: 1.5rem;
-    font-weight: 500;
-    margin-bottom: 1rem;
-    color: $text-dark;
-  }
-
-  .login-btn {
-    background: $primary;
-    color: white;
-    border: none;
-    padding: 0.75rem 2rem;
-    border-radius: 2rem;
-    font-size: 1rem;
-    font-weight: 500;
-    cursor: pointer;
-    transition: background 0.2s;
-
-    &:hover {
-      background: $primary-hover;
-    }
-  }
-}
-
-.orders-loading {
-  .spinner {
-    width: 40px;
-    height: 40px;
-    border: 3px solid rgba($primary, 0.2);
-    border-top-color: $primary;
-    border-radius: 50%;
-    animation: spin 0.8s linear infinite;
-    margin-bottom: 1rem;
-  }
-
-  p {
-    color: $text-muted;
-  }
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.orders-empty {
-  font-size: 1.1rem;
-  color: $text-muted;
-  background: $bg-light;
-  border-radius: 1rem;
-  margin-top: 2rem;
-  padding: 3rem;
-}
-
-// ============================================
-//  ORDER CARD
-// ============================================
-.order-card {
-  background: white;
-  border-radius: 1.5rem;
-  margin-bottom: 1.75rem;
-  box-shadow: $shadow-sm;
-  transition: all 0.25s ease;
-  overflow: hidden;
-  border: 1px solid $border-light;
-
-  // 🔥 CRITICAL FIX: prevent flex stretching
-  display: block;
-  height: auto;
-
-  &:hover {
-    transform: translateY(-3px);
-    box-shadow: $shadow-hover;
-  }
-
-  // Header section
-  .order-header {
-    padding: 1rem 1.5rem;
-    background: $bg-light;
-    border-bottom: 1px solid $border-light;
-
-    .order-info {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 0.75rem 1.5rem;
-
-      p {
-        margin: 0;
-        font-size: 0.85rem;
-        display: flex;
-        align-items: baseline;
-        flex-wrap: wrap;
-        gap: 0.25rem 0.5rem;
-
-        strong {
-          font-weight: 600;
-          color: $text-dark;
-          font-size: 0.8rem;
-          text-transform: uppercase;
-          letter-spacing: 0.3px;
-        }
-
-        span {
-          color: $text-muted;
-          font-weight: 500;
-        }
-
-        .paid {
-          color: $status-paid;
-          font-weight: 600;
-        }
-        .cod {
-          color: $status-cod;
-          font-weight: 600;
-        }
-      }
-    }
-  }
-
-  // Products container – main white space fix
-  .products {
-    padding: 1rem 1.25rem;
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-    gap: 1rem;
-
-    // 🔥 WHITE SPACE KILLER
-    height: auto;
-    min-height: 0;
-    flex: unset;
-    align-items: start;   // prevents grid rows from stretching
-  }
-
-  // Individual product item
-  .product {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-    background: $bg-light;
-    padding: 0.75rem;
-    border-radius: 1rem;
-    transition: all 0.2s;
-    cursor: pointer;
-
-    &:hover {
-      background: #f1f5ff;
-      transform: translateY(-2px);
-    }
-
-    .image-wrapper {
-      position: relative;
-      flex-shrink: 0;
-      width: 70px;
-      height: 70px;
-
-      img {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-        border-radius: 0.75rem;
-        border: 1px solid $border-light;
-        background: #f3f4f6;
-      }
-
-      .badge {
-        position: absolute;
-        top: -6px;
-        left: -6px;
-        font-size: 0.65rem;
-        font-weight: 700;
-        padding: 0.2rem 0.6rem;
-        border-radius: 1rem;
-        color: white;
-        text-transform: uppercase;
-        letter-spacing: 0.3px;
-        white-space: nowrap;
-        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
-        z-index: 2;
-        backdrop-filter: blur(2px);
-
-        &.processing { background: $status-processing; color: #3b2e1e; }
-        &.shipped { background: $status-shipped; }
-        &.out_for_delivery { background: $status-out; }
-        &.delivered { background: $status-delivered; }
-        &.cancelled { background: $status-cancelled; }
-        &.cod { background: $status-cod; }
-        &.paid { background: $status-paid; }
-      }
-    }
-
-    .product-details {
-      flex: 1;
-
-      h4 {
-        font-size: 0.95rem;
-        font-weight: 600;
-        margin: 0 0 0.25rem;
-        color: $text-dark;
-      }
-
-      p {
-        font-size: 0.8rem;
-        color: $text-muted;
-        margin: 0;
-      }
-    }
-
-    .product-price {
-      font-weight: 700;
-      color: $primary;
-      font-size: 0.9rem;
-      white-space: nowrap;
-    }
-  }
-
-  // Footer section
-  .order-footer {
-    padding: 0.75rem 1.5rem;
-    text-align: right;
-    border-top: 1px solid $border-light;
-    background: $bg-light;
-    font-size: 1rem;
-    font-weight: 600;
-    color: $primary;
-  }
-}
-
-// ============================================
-//  RESPONSIVE DESIGN
-// ============================================
-@media (max-width: 768px) {
-  .orders {
-    padding: 1rem;
-
-    h1 {
-      font-size: 1.75rem;
-      margin-bottom: 1.5rem;
-    }
-  }
-
-  .order-card {
-    margin-bottom: 1.25rem;
-
-    .order-header {
-      padding: 0.75rem 1rem;
-
-      .order-info {
-        grid-template-columns: 1fr;
-        gap: 0.5rem;
-
-        p {
-          justify-content: space-between;
-          border-bottom: 1px dashed $border-light;
-          padding-bottom: 0.25rem;
-        }
-      }
-    }
-
-    .products {
-      padding: 0.75rem;
-      grid-template-columns: 1fr;
-      gap: 0.75rem;
-
-      .product {
-        gap: 0.75rem;
-        padding: 0.5rem;
-
-        .image-wrapper {
-          width: 60px;
-          height: 60px;
-
-          .badge {
-            font-size: 0.6rem;
-            padding: 0.15rem 0.5rem;
-          }
-        }
-
-        .product-details {
-          h4 { font-size: 0.85rem; }
-          p { font-size: 0.7rem; }
-        }
-
-        .product-price { font-size: 0.85rem; }
-      }
-    }
-
-    .order-footer {
-      padding: 0.5rem 1rem;
-      font-size: 0.9rem;
-    }
-  }
-}
-
-@media (max-width: 600px) {
-  .orders {
-    padding: 0.75rem;
-  }
-
-  .order-card .products .product {
-    .image-wrapper {
-      width: 55px;
-      height: 55px;
-    }
-    .product-details h4 { font-size: 0.8rem; }
-  }
-}
-
-@media (max-width: 480px) {
-  .orders {
-    padding: 0.5rem;
-  }
-
-  .order-card .products .product {
-    flex-wrap: wrap;
-    justify-content: space-between;
-
-    .image-wrapper {
-      width: 50px;
-      height: 50px;
-    }
-
-    .product-details {
-      flex: 1;
-      min-width: 0;
-    }
-
-    .product-price {
-      width: 100%;
-      text-align: right;
-      margin-top: 0.25rem;
-    }
-  }
+.purchase-history .purchase-help {
+  display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px;
+  margin-top:20px; padding:12px 0; border-top:1px solid #ded8cf;
+  color:#63594e; font: .88rem/1.45 system-ui,sans-serif;
+  a { display:inline-flex; align-items:center; min-height:40px; font-weight:600; color:#674922; }
 }

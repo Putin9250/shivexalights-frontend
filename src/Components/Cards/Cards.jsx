@@ -70,13 +70,13 @@ const Cards = ({ item }) => {
             loading="lazy"
           />
         </div>
-        <h2>{item.title}</h2>
+        <h3 className="card-title">{item.title}</h3>
         {item.description && (
           <p className="product-description">{truncateText(item.description)}</p>
         )}
         <div className="prices">
-          {item.oldPrice && <h3 className="old-price">₹{item.oldPrice}</h3>}
-          <h3 className="current-price">₹{item.price}/-</h3>
+          {item.oldPrice && <del className="old-price">₹{Number(item.oldPrice).toLocaleString("en-IN")}</del>}
+          <strong className="current-price">₹{Number(item.price).toLocaleString("en-IN")}</strong>
         </div>
       </div>
     </Link>

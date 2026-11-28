@@ -1,13 +1,8 @@
 html {
-    scroll-behavior: smooth;
+    scroll-behavior: auto;
     scroll-padding-top: 84px;
 }
 
-@media (prefers-reduced-motion: reduce) {
-    html {
-        scroll-behavior: auto;
-    }
-}
 
 .app{
 
@@ -15,4 +10,35 @@ html {
         color: inherit;
         text-decoration: none;
     }
+}
+
+/* Keep the document at its current offset while any storefront drawer is open. */
+html:has(.app :is(.cart-overlay, .wishlist-overlay, .srch__backdrop, .mobile-filter-sheet)),
+html:has(.app :is(.cart-overlay, .wishlist-overlay, .srch__backdrop, .mobile-filter-sheet)) body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+@media (max-width: 1024px) {
+  html:has(.mobile-menu.open), html:has(.mobile-menu.open) body {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+}
+.app {
+  .mobile-menu, .cart-container, .wishlist-container, .srch__panel { height: 100dvh; }
+  .mobile-body, .cart-items, .wishlist-items, .srch__body, .sheet-content {
+    min-height: 0;
+    overscroll-behavior-y: contain;
+  }
+  a, a:hover, a:focus-visible { text-decoration: none !important; }
+  a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+}
+@media (max-width: 700px) {
+  .app .about-page :is(.hero, .story), .app .contact-page .container,
+  .app .blog-page .blog-hero, .app .blog-detail-page { padding-block: 28px; }
+  .app .blog-page { padding-bottom: 28px; }
+  .app .shopping-guide header { padding-block: 8px 16px; }
+  .app .mobile-menu .mobile-body { padding-block: 10px; }
+  .app .mobile-menu .mobile-section { margin-bottom: 16px; }
+  .app .mobile-menu .mobile-section a { border-bottom: 0; }
 }

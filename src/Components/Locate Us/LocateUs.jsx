@@ -1,9 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
 import "./LocateUs.scss";
+import { storeContact } from "../../config/storeContact";
 
-const LocateUs = () => {
-  const mapLink = "https://maps.app.goo.gl/PC8B2rEH3dyBRkf29";
-  const address = "4A, 21, Tilak Nagar, Delhi, 110018";
+const LocateUs = ({ settings }) => {
+  const contact = storeContact(settings);
   const [isVisible, setIsVisible] = useState(false);
   const sectionRef = useRef(null);
 
@@ -36,15 +36,15 @@ const LocateUs = () => {
             <div className="contact-details">
               <div className="detail">
                 <span className="detail-label">Address</span>
-                <p><a href={mapLink} target="_blank" rel="noopener noreferrer">{address}</a></p>
+                <p><a href={contact.contactMapUrl} target="_blank" rel="noopener noreferrer">{contact.contactAddress}</a></p>
               </div>
               <div className="detail">
                 <span className="detail-label">Phone</span>
-                <p><a href="tel:+917428277019">+91 7428 277 019</a></p>
+                <p><a href={contact.phoneHref}>{contact.contactPhone}</a></p>
               </div>
               <div className="detail">
                 <span className="detail-label">Email</span>
-                <p><a href="mailto:roysakshi037@gmail.com">roysakshi037@gmail.com</a></p>
+                <p><a href={`mailto:${contact.contactEmail}`}>{contact.contactEmail}</a></p>
               </div>
             </div>
           </div>
@@ -53,16 +53,16 @@ const LocateUs = () => {
         {/* Right side – Google Map embed */}
         <div className={`locate-map ${isVisible ? "animate" : ""}`}>
           <div className="map-wrapper">
-            <iframe
+            {contact.contactMapEmbed ? <iframe
               title="Shivexa Lighting Studio Location"
-              src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3501.6950531416805!2d77.09881820000001!3d28.6389003!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x390d05700119385f%3A0x3e9588d681367092!2sShivexa%20Lighting!5e0!3m2!1sen!2sin!4v1789295831402!5m2!1sen!2sin"
+              src={contact.contactMapEmbed}
               width="100%"
               height="100%"
               style={{ border: 0 }}
               allowFullScreen=""
               loading="lazy"
               referrerPolicy="strict-origin-when-cross-origin"
-            ></iframe>
+            /> : <a href={contact.contactMapUrl} target="_blank" rel="noreferrer">Open in Google Maps</a>}
           </div>
         </div>
       </div>

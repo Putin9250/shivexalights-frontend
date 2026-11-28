@@ -115,7 +115,8 @@ const FeaturedProducts = () => {
     );
   }
 
-  if (error) return <div className="featured-error">Unable to load collection.</div>;
+  // A missing featured collection should not leave an empty error band on home.
+  if (error) return null;
   if (allProducts.length === 0) return null;
 
   return (

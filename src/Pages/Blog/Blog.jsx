@@ -11,28 +11,7 @@ const formatBrandName = (value) => String(value || "Shivexa Lighting Team")
 const Blog = () => {
   const { data: blogs, loading, error } = useFetch("/blogs");
 
-  const sampleBlogs = [
-    {
-      _id: "sample-1",
-      title: "Lighting Design Trends for Modern Homes in 2026",
-      excerpt: "Explore the harmony between architectural minimalism and warm ambient illumination. Learn how statement chandeliers elevate luxury interiors.",
-      coverImg: "https://images.unsplash.com/photo-1513519245088-0e12902e5a38?q=80&w=1200",
-      createdAt: new Date().toISOString(),
-      author: "Shivexa Lighting Editorial",
-      tags: ["Interior Design", "Trends", "Chandeliers"]
-    },
-    {
-      _id: "sample-2",
-      title: "How to Choose the Right LED Color Temperature for Every Room",
-      excerpt: "Warm white vs cool daylight: how lighting warmth affects mood, productivity, and aesthetics across living rooms and bedrooms.",
-      coverImg: "https://images.unsplash.com/photo-1507473885765-e6ed057f782c?q=80&w=1200",
-      createdAt: new Date().toISOString(),
-      author: "Shivexa Lighting Guide",
-      tags: ["Guide", "LED Lighting"]
-    }
-  ];
-
-  const displayBlogs = Array.isArray(blogs) && blogs.length > 0 ? blogs : sampleBlogs;
+  const displayBlogs = Array.isArray(blogs) ? blogs : [];
 
   return (
     <div className="blog-page">
@@ -46,6 +25,7 @@ const Blog = () => {
         {loading && <div className="blog-loading">Loading articles...</div>}
         {error && <div className="blog-error">Unable to load stories.</div>}
 
+        {!loading && !error && !displayBlogs.length && <p>No articles published yet.</p>}
         <div className="blog-grid">
           {displayBlogs.map((article) => (
             <article key={article._id} className="blog-card">

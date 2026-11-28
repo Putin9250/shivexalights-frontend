@@ -305,3 +305,11 @@ $transition:   0.25s ease;
   transition: opacity $transition, transform $transition;
   flex-shrink: 0;
 }
+
+.srch__backdrop { animation: drawerFadeOut .3s ease both; }
+.srch__backdrop:has(.srch__panel:not(.is-closing)) { animation: drawerFadeIn .24s ease both; }
+.srch__panel { animation: none; transform: translateX(0); transition: transform .3s cubic-bezier(.4,0,.2,1); will-change: transform; }
+.srch__panel.is-closing { transform: translateX(100%); }
+@keyframes drawerFadeIn { from { opacity: 0 } to { opacity: 1 } }
+@keyframes drawerFadeOut { to { opacity: 0 } }
+@media (prefers-reduced-motion: reduce) { .srch__panel { transition-duration: .01ms; } }

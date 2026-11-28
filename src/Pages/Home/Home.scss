@@ -29,9 +29,55 @@
 
 .loading-skeleton {
   text-align: center;
-  padding: 4rem;
+  padding: 1.5rem;
   color: #c9a96e;
   font-family: "Josefin Sans", sans-serif;
   letter-spacing: 2px;
-  height: 400vh;
+  min-height: 4rem;
+}
+@media (max-width: 700px) {
+  .home :is(.lux-section, .ch-section, .featured-editorial, .editorial-carousel,
+    .trending-luxury, .category-slider-premium, .brand-story, .quote-divider,
+    .testimonials-section, .faq-section, .locate-us) { padding-block: 18px; }
+  .home .lux-section { padding-inline: 16px; }
+  .home .lux-container { gap: 14px; }
+  .home :is(.featured-editorial, .category-slider-premium, .trending-luxury) .slider-track { padding-block: 4px 10px; }
+  .home :is(.featured-editorial, .category-slider-premium) .slider-controls { margin-block: 6px; }
+  .home :is(.featured-editorial, .category-slider-premium) .load-more-wrap { margin-top: 8px; }
+}
+
+@media (max-width: 700px) {
+  .home .category-slider-premium {
+    padding-bottom: 8px;
+    .category-container {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas: "heading heading" "link arrows" "products products";
+      row-gap: 6px;
+    }
+    .category-header, .slider-wrapper { display: contents; }
+    .header-left { grid-area: heading; }
+    .view-all-link { grid-area: link; justify-self: start; align-self: center; }
+    .slider-controls { grid-area: arrows; }
+    .slider-track { grid-area: products; min-width: 0; }
+  }
+  .home .featured-editorial .featured-slider {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "heading arrows" "products products" "more more";
+    align-items: center;
+    gap: 6px;
+    .slider-header { grid-area: heading; margin: 0; }
+    .slider-controls { grid-area: arrows; }
+    .slider-track { grid-area: products; min-width: 0; }
+    .load-more-wrap { grid-area: more; }
+  }
+  .home :is(.category-slider-premium, .featured-editorial) {
+    .slider-controls { margin: 0; gap: 4px; }
+    .slider-controls:not(:has(button:enabled)) { display: none; }
+    .slider-track { padding-block: 3px; }
+    .product-slide { display: flex; flex-direction: column; }
+    .product-buttons { margin-top: auto; padding-top: 8px; }
+  }
+  .home .brand-story { padding-top: 8px; }
 }

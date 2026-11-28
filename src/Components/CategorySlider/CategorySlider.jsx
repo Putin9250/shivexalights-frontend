@@ -151,15 +151,8 @@ const CategorySlider = ({ category, title, description, randomize = false }) => 
       </div>
     );
   }
-  if (error) return <div className="category-error">Unable to load {title}.</div>;
-  if (products.length === 0) {
-    return (
-      <div className="category-empty">
-        <h3>{title}</h3>
-        <p>Our {title.toLowerCase()} collection is coming soon.</p>
-      </div>
-    );
-  }
+  // Do not reserve space for a category that has no assigned products.
+  if (error || products.length === 0) return null;
 
   return (
     <section className="category-slider-premium">

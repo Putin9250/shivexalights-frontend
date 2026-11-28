@@ -13,7 +13,11 @@ import { FaXTwitter } from "react-icons/fa6";
 import { useState, useRef } from "react";
 import emailjs from "@emailjs/browser";
 
+import { useOutletContext } from "react-router-dom";
+import { storeContact } from "../../config/storeContact";
+
 const Contact = () => {
+  const contact = storeContact(useOutletContext());
   const form = useRef();
   const [mobile, setMobile] = useState("");
   const [status, setStatus] = useState("");
@@ -108,18 +112,18 @@ const Contact = () => {
           <motion.div className="info" variants={fadeInUpVariants}>
             <div className="item">
               <FaEnvelope />
-              <a href="mailto:roysakshi037@gmail.com">roysakshi037@gmail.com</a>
+              <a href={`mailto:${contact.contactEmail}`}>{contact.contactEmail}</a>
             </div>
 
             <div className="item">
               <FaPhoneAlt />
-              <a href="tel:+917428277019">+91 7428 277 019</a>
+              <a href={contact.phoneHref}>{contact.contactPhone}</a>
             </div>
 
             <div className="item">
               <FaMapMarkerAlt />
-              <a href="https://maps.app.goo.gl/PC8B2rEH3dyBRkf29" target="_blank" rel="noopener noreferrer">
-                4A, 21, Tilak Nagar, Delhi, 110018
+              <a href={contact.contactMapUrl} target="_blank" rel="noopener noreferrer">
+                {contact.contactAddress}
               </a>
             </div>
           </motion.div>

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import "./Product.scss";
-import { Link, useParams } from "react-router-dom";
+import { applyPageMeta } from "../../Components/SEO/SEO";
+import { Link, useLocation, useParams } from "react-router-dom";
 import useFetch from "../../Hooks/useFetch";
 import FavoriteBorderIcon from "@mui/icons-material/FavoriteBorder";
 import { useDispatch, useSelector } from "react-redux";
@@ -41,6 +42,7 @@ const ProductImage = ({ src, fallback, skeletonClassName, alt, loading, onClick 
 
 const Product = () => {
   const { id } = useParams();
+  const { search } = useLocation();
   const dispatch = useDispatch();
   const [selectedImg, setSelectedImg] = useState(0);
   const [quantity, setQuantity] = useState(1);
@@ -66,8 +68,16 @@ const Product = () => {
   }, [id, product?._id, product?.updatedAt]);
 
   useEffect(() => {
+    if (!product || String(product._id) !== id) return;
+    applyPageMeta({
+      title: product.seoTitle || `${product.title} | Shivexa Lighting`,
+      description: product.seoDescription || product.description?.slice(0, 320) || "Explore premium lighting from Shivexa Lighting.",
+      keywords: product.seoKeywords || (product.categories || []).join(", "),
+    });
+  }, [id, product, search]);
+
+  useEffect(() => {
     if (!product) return undefined;
-    document.title = `${product.title} | Shivexa Lighting`;
     const schemaId = "shivexa-product-schema";
     document.getElementById(schemaId)?.remove();
     const script = document.createElement("script");
@@ -289,6 +299,7 @@ const Product = () => {
                 dispatch(
                   toggleWishlist({
                     _id: product._id,
+                    description: product.description || "",
                     title: product.title,
                     price: currentPrice,
                     img: getImageUrl(product.img),
@@ -312,6 +323,9 @@ const Product = () => {
             <div className="item">📦 Delivery in 3–5 days</div>
             <div className="item">↩ 7-day return policy</div>
           </div>
+          <nav className="product-help-links" aria-label="Shopping help">
+            <Link to="/delivery">Delivery details</Link><Link to="/returns">Returns & support</Link><Link to="/lighting-size-guide">Size guide</Link>
+          </nav>
           <p className="delivery-note">
             Delivery is available in New Delhi only. For other locations, please <Link to="/contact">contact us</Link>.
           </p>

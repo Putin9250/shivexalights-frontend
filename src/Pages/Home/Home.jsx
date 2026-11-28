@@ -1,4 +1,5 @@
 import React, { lazy } from "react";
+import { useOutletContext } from "react-router-dom";
 import "./Home.scss";
 import Slider from "../../Components/Slider/Slider";
 import Chandelier from "../../Components/Chandelier/Chandelier";
@@ -22,16 +23,17 @@ const TrendingProducts = lazy(
 const Contact = lazy(() => import("../../Components/Contact/Contact"));
 
 const Home = () => {
+  const settings = useOutletContext();
   return (
     <div className="home">
       {/* Above‑the‑fold – loads immediately */}
-      <Slider />
+      <Slider settings={settings} />
       <Chandelier />
 
       <LazySection fallback={<div className="loading-skeleton">Loading...</div>}>
-          <FeaturedProducts type="featured" />
+          {settings?.showFeatured !== false && <FeaturedProducts type="featured" />}
           <Categories />
-          <TrendingProducts />
+          {settings?.showTrending !== false && <TrendingProducts />}
           <Consultation />
 
           <CategorySlider
@@ -48,10 +50,10 @@ const Home = () => {
             randomize={true}
           />
           <QuoteDivider />
-          <Testimonials />
+          {settings?.showTestimonials !== false && <Testimonials />}
           <FAQ />
-          <LocateUs />
-          <Contact />
+          <LocateUs settings={settings} />
+          {settings?.showNewsletter !== false && <Contact />}
       </LazySection>
     </div>
   );
