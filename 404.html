@@ -8,7 +8,10 @@
       // send it to the SPA entry point. index.html restores it before React loads.
       (function () {
         var route = window.location.pathname + window.location.search + window.location.hash;
-        window.location.replace("/?_route=" + encodeURIComponent(route));
+        const base = "%BASE_URL%";
+        window.location.replace(base + (window.location.pathname.startsWith(base)
+          ? "?_route=" + encodeURIComponent(route)
+          : ""));
       })();
     </script>
   </head>

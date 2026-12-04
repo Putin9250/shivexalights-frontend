@@ -139,7 +139,7 @@ const router = createBrowserRouter([
       { index: true, element: <AdminPanel /> },
     ],
   },
-]);
+], { basename: import.meta.env.BASE_URL });
 
 // ── App entry ────────────────────────────────────────────────────────────
 function App() {

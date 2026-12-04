@@ -37,6 +37,8 @@ export function applyPageMeta({ title, description, keywords }) {
   if (keywords !== undefined) setMeta('meta[name="keywords"]', ["name", "keywords"], keywords);
 }
 
+const siteUrl = (import.meta.env.VITE_SITE_URL || new URL(import.meta.env.BASE_URL, window.location.origin).href).replace(/\/$/, "");
+
 const SEO = ({ noIndex = false, settings }) => {
   const location = useLocation();
   const isHome = location.pathname === "/";
@@ -61,7 +63,6 @@ const SEO = ({ noIndex = false, settings }) => {
       : isBlog
         ? { title: "Lighting Article | Shivexa Lighting", description: "Read the latest lighting inspiration from Shivexa Lighting." }
         : pageMeta["/"]);
-    const siteUrl = (import.meta.env.VITE_SITE_URL || window.location.origin).replace(/\/$/, "");
     const routePath = location.pathname.replace(/\/+$/, "") || "/";
     const canonicalUrl = `${siteUrl}${routePath}${location.search}`;
     const keywords = "Shivexa Lighting, chandeliers in Delhi, decorative lighting, hanging lights, LED mirror lights";
@@ -84,7 +85,6 @@ const SEO = ({ noIndex = false, settings }) => {
   }, [location.pathname, location.search, noIndex, customTitle, customDescription, customKeywords]);
 
   useLayoutEffect(() => {
-    const siteUrl = (import.meta.env.VITE_SITE_URL || window.location.origin).replace(/\/$/, "");
     const structuredDataId = "shivexa-local-business-schema";
     document.getElementById(structuredDataId)?.remove();
     if (!noIndex) {

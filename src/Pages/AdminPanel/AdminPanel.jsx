@@ -731,7 +731,7 @@ const AdminPanel = ({ api, onLogout }) => {
           <h2>{activeTab === "order-detail" ? "Order details" :
             activeTab === "product-detail" ? "Product details" : activeLabel || "Overview"}</h2>
         </div>
-        <a className="admin-store-link" href="/" target="_blank" rel="noreferrer" aria-label="View storefront">
+        <a className="admin-store-link" href={import.meta.env.BASE_URL} target="_blank" rel="noreferrer" aria-label="View storefront">
           <span>View storefront</span><FiExternalLink aria-hidden="true" />
         </a>
         {message.text && <div role="status" className={`toast toast-${message.type}`}>{message.text}</div>}

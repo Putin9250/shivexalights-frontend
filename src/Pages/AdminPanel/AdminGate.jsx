@@ -180,7 +180,7 @@ export default function AdminGate({ Dashboard }) {
             {error && <p className="login-error" role="alert">{error}</p>}
             <button type="submit" className="login-btn" disabled={pending || Boolean(retryAt)}>{pending ? "Signing in…" : "Sign in"}</button>
           </form>
-          <a className="login-store-link" href="/">View storefront</a>
+          <a className="login-store-link" href={import.meta.env.BASE_URL}>View storefront</a>
         </div>
       </section>
     </main>

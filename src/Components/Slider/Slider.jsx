@@ -2,9 +2,11 @@ import React, { useState, useEffect, useCallback } from "react";
 import Hero1 from "../../../Images/shivexa-showroom-hero.jpeg";
 import Hero2 from "../../../Images/what2.jpeg";
 import Hero3 from "../../../Images/what3.jpg";
+import { useNavigate } from "react-router-dom";
 import "./Slider.scss";
 
 const Slider = ({ settings } = {}) => {
+  const navigate = useNavigate();
   const [currentSlide, setCurrentSlide] = useState(0);
   const [isAutoPlaying, setIsAutoPlaying] = useState(true);
   const [touchStart, setTouchStart] = useState(null);
@@ -114,7 +116,7 @@ const Slider = ({ settings } = {}) => {
               <p className="slide-subtitle">{slide.subtitle}</p>
               <button
                 className="slide-cta"
-                onClick={() => (window.location.href = slide.link)}
+                onClick={() => navigate(slide.link)}
                 aria-label={`Shop ${slide.title}`}
               >
                 {slide.ctaText}

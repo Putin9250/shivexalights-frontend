@@ -114,7 +114,7 @@ export default function ShoppingGuideEditor({ api }) {
             {Object.entries(defaultGuides).map(([key, guide]) => <option key={key} value={key}>{guide.title}</option>)}
           </select>
         </label>
-        <a className="btn-secondary guide-editor-preview" href={"/" + slug} target="_blank" rel="noreferrer">
+        <a className="btn-secondary guide-editor-preview" href={import.meta.env.BASE_URL + slug} target="_blank" rel="noreferrer">
           Open storefront page
         </a>
         <label className="guide-editor-wide">Page title

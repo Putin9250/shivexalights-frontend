@@ -27,8 +27,11 @@
     // route before React mounts so shared product, blog and checkout links work.
     (function () {
       const route = new URLSearchParams(window.location.search).get("_route");
-      if (route && route.startsWith("/") && !route.startsWith("//")) {
-        window.history.replaceState(null, "", route);
+      const base = "%BASE_URL%";
+      if (!route || !route.startsWith(base) || route.startsWith("//") || route.startsWith("/\\")) return;
+      const target = new URL(route, window.location.origin);
+      if (target.origin === window.location.origin && target.pathname.startsWith(base)) {
+        window.history.replaceState(null, "", target.href);
       }
     })();
   </script>
