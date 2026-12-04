@@ -21,7 +21,7 @@ const rootReducer = combineReducers({
 });
 
 const persistConfig = {
-  key: "root",
+  key: "form-field",
   storage,
 };
 
